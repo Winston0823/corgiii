@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "build:artifact": "vite build --outDir dist-play --sourcemap false --emptyOutDir && node scripts/pack-glb.mjs dist-play"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

@@ -18,6 +18,22 @@ import { ChaseCamera } from './camera/ChaseCamera';
 import { DebugPanel } from './debug/DebugPanel';
 import { ReplayPlayer, ReplayRecorder, type ReplayData } from './debug/Replay';
 
+/**
+ * Load a GLB; if the host cannot serve .glb (e.g. the claude.ai artifact preview), fall
+ * back to `<name>.b64.json` = { "glb": "<base64>" } produced by scripts/pack-glb.mjs.
+ */
+async function loadGlb(assets: AssetRegistry, path: string, onProgress: ProgressFn): Promise<ArrayBuffer> {
+  try {
+    return await assets.fetchBuffer(path, onProgress);
+  } catch {
+    const { glb } = await assets.fetchJson<{ glb: string }>(path + '.b64.json', onProgress);
+    const bin = atob(glb);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+}
+
 export interface HudState {
   speed: number;
   state: string;
@@ -66,7 +82,7 @@ export class Game {
     const assets = new AssetRegistry(import.meta.env.BASE_URL + 'assets');
     const [collision, glb] = await Promise.all([
       assets.fetchJson<LevelCollisionData>('levels/lab.collision.json', onProgress),
-      assets.fetchBuffer('levels/lab.glb', onProgress),
+      loadGlb(assets, 'levels/lab.glb', onProgress),
     ]);
     const sim = await Simulation.create(collision, { spawnId: 'start' });
     const renderer = new Renderer(canvas);
