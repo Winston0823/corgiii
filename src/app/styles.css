@@ -58,7 +58,14 @@ kbd { min-width: 4.2rem; text-align: center; padding: 0.1em 0.5em; border: 2px s
 .debug-panel div { display: flex; justify-content: space-between; gap: 8px; }
 .debug-panel b { color: var(--yellow); font-weight: 700; }
 
+.feed { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.stamp { padding: 0.15em 0.8em; font-weight: 900; font-size: 1.25rem; text-transform: lowercase; animation: stamp 0.18s ease-out; }
+.stamp.trick { background: var(--yellow); transform: rotate(-2deg); }
+.stamp.bail { background: var(--red); color: var(--cream); transform: rotate(2deg); }
+@keyframes stamp { from { transform: scale(1.35) rotate(-6deg); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .stamp { animation: none; }
   .btn, .bar > div { transition: none; }
   .btn:hover { transform: none; }
 }

@@ -13,6 +13,8 @@ export interface SimSnapshot {
   tick: number;
   position: Vector3;
   quaternion: Quaternion;
+  /** Deck orientation (rider orientation x flip/shove/manual offset). */
+  deckQuaternion: Quaternion;
   velocity: Vector3;
   state: SkateStateName;
   speed: number;
@@ -26,11 +28,18 @@ export interface SimSnapshot {
   pumpWork: number;
   pushWork: number;
   surface: string;
+  ollieCharge: number;
+  wobble: number;
+  manualBalance: number;
+  grind: { railId: string; type: string; s: number; speed: number } | null;
+  air: { spinDeg: number; rollDeg: number; deckYawDeg: number; spinRate: number };
+  landing: string;
   probes: Array<{ origin: Vector3; point: Vector3; hit: boolean; support: boolean }>;
 }
 
 export const createSnapshot = (): SimSnapshot => ({
-  tick: 0, position: new Vector3(), quaternion: new Quaternion(), velocity: new Vector3(), state: 'Spawn',
+  tick: 0, position: new Vector3(), quaternion: new Quaternion(), deckQuaternion: new Quaternion(), velocity: new Vector3(), state: 'Spawn',
+  ollieCharge: 0, wobble: 0, manualBalance: 0, grind: null, air: { spinDeg: 0, rollDeg: 0, deckYawDeg: 0, spinRate: 0 }, landing: '',
   speed: 0, contacts: 0, supportNormal: new Vector3(0, 1, 0), load: 0, slip: 0, crouching: false, curvature: 0,
   energy: 0, pumpWork: 0, pushWork: 0, surface: 'concrete',
   probes: Array.from({ length: 4 }, () => ({ origin: new Vector3(), point: new Vector3(), hit: false, support: false })),
@@ -40,6 +49,13 @@ export function copySnapshot(src: SimSnapshot, dst: SimSnapshot): void {
   dst.tick = src.tick;
   dst.position.copy(src.position);
   dst.quaternion.copy(src.quaternion);
+  dst.deckQuaternion.copy(src.deckQuaternion);
+  dst.ollieCharge = src.ollieCharge;
+  dst.wobble = src.wobble;
+  dst.manualBalance = src.manualBalance;
+  dst.grind = src.grind ? { ...src.grind } : null;
+  dst.air = { ...src.air };
+  dst.landing = src.landing;
   dst.velocity.copy(src.velocity);
   dst.state = src.state;
   dst.speed = src.speed;
@@ -123,6 +139,14 @@ export class Simulation {
     out.tick = this.tick;
     out.position.copy(b.com);
     out.quaternion.copy(b.q);
+    out.deckQuaternion.copy(b.q).multiply(b.deckOffset);
+    out.ollieCharge = b.ollieCharge;
+    out.wobble = b.wobble;
+    out.manualBalance = b.manualBalance;
+    out.grind = b.grind ? { railId: b.grind.rail.id, type: b.grind.type, s: b.grind.s, speed: b.grind.v } : null;
+    const r2d = 180 / Math.PI;
+    out.air = { spinDeg: b.tricks.yaw * r2d, rollDeg: b.tricks.roll * r2d, deckYawDeg: b.tricks.deckYaw * r2d, spinRate: b.tricks.spinRate };
+    out.landing = `${b.lastLanding.quality}${b.lastLanding.reasons.length ? ' (' + b.lastLanding.reasons.join(', ') + ')' : ''}`;
     out.velocity.copy(b.velKin);
     out.state = b.state;
     out.speed = b.velKin.length();

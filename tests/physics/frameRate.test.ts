@@ -4,6 +4,7 @@
  * comparable trajectories (< 2% distance deviation).
  */
 import { expect, it } from 'vitest';
+import { Vector3 } from 'three';
 import { makeSim } from '../helpers/sim';
 import { FixedClock } from '../../src/game/core/FixedClock';
 import { InputState } from '../../src/game/input/InputState';
@@ -21,9 +22,14 @@ const script = (t: number): Action[] => {
 
 async function runAt(fps: number, seconds: number) {
   const sim = await makeSim('start');
+  // Controlled fixture: open flat area (no edges in reach of the scripted line).
+  sim.board.place(new Vector3(14, 0, 1), new Vector3(0, 1, 0), new Vector3(1, 0, 0));
   const clock = new FixedClock({ hz: cfg.fixedHz, maxStepsPerFrame: cfg.maxStepsPerFrame, maxFrameDelta: cfg.maxFrameDelta });
   const input = new InputState();
   const frame = emptyFrame();
+  const events: string[] = [];
+  sim.events.on('StateChange', (e) => events.push(`${e.to}@${(e.tick / 60).toFixed(2)}`));
+  sim.events.on('Bail', (e) => events.push(`BAIL(${e.reason})`));
   let held = new Set<Action>();
   let path = 0;
   const prev = sim.board.com.clone();
@@ -40,6 +46,7 @@ async function runAt(fps: number, seconds: number) {
       prev.copy(sim.board.com);
     }
   }
+  console.log(`[fr] ${fps}fps end`, sim.board.com.toArray().map((v) => v.toFixed(2)).join(","), sim.board.state, events.join(" "));
   return { pos: sim.board.com.clone(), path };
 }
 

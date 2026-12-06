@@ -36,6 +36,8 @@ export class ContactSampler {
   private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   private readonly groups = interaction(Groups.PLAYER, Groups.WORLD);
   private tmpN = { x: 0, y: 0, z: 0 };
+  /** Rails/posts are never wheel support (they still block the body collider). */
+  private readonly notRail = (c: RAPIER.Collider) => !this.level.isRail(c.handle);
 
   constructor(
     private readonly world: RAPIER.World,
@@ -82,7 +84,7 @@ export class ContactSampler {
     const o = this.ray.origin, d = this.ray.dir;
     o.x = p.origin.x; o.y = p.origin.y; o.z = p.origin.z;
     d.x = p.dir.x; d.y = p.dir.y; d.z = p.dir.z;
-    const hit = this.world.castRayAndGetNormal(this.ray, maxLen, true, undefined, this.groups, undefined, exclude);
+    const hit = this.world.castRayAndGetNormal(this.ray, maxLen, true, undefined, this.groups, undefined, exclude, this.notRail);
     if (!hit || hit.timeOfImpact <= 1e-5) {
       // toi 0 means the origin is inside geometry: never treat as support from overhead/inside.
       p.hit = false;

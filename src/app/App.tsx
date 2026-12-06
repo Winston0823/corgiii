@@ -5,12 +5,16 @@ type Phase = { kind: 'landing' } | { kind: 'loading'; pct: number; label: string
 
 const CONTROLS: Array<[string, string]> = [
   ['W', 'push'],
-  ['A / D', 'carve'],
+  ['A / D', 'carve (air: drift)'],
   ['S', 'brake'],
-  ['Shift', 'crouch, release to pump'],
-  ['R', 'reset'],
-  ['1', 'next lab spot'],
-  ['`', 'debug panel'],
+  ['Space', 'hold to crouch, release to ollie'],
+  ['Shift', 'crouch, release on a ramp to pump'],
+  ['Q / E', 'spin in the air'],
+  ['F + A / D', 'kickflip / heelflip'],
+  ['F + W / S', 'shove-it'],
+  ['G', 'grind (automatic in Flow)'],
+  ['C + W / S', 'nose / tail manual, W/S balance'],
+  ['R · 1 · `', 'reset · next spot · debug'],
 ];
 
 export function App() {
@@ -125,7 +129,12 @@ function GameHost(props: {
             <b>{(hud.speed * 3.6).toFixed(0)}</b>
             <span>km/h</span>
           </div>
-          <div className="hint">{hud.device === 'gamepad' ? 'Ⓧ push · LT pump' : 'W push · Shift pump · ` debug'}{hud.replay !== 'idle' ? ` · replay ${hud.replay}` : ''}</div>
+          <div className="feed" aria-live="polite">
+            {hud.feed.map((f) => (
+              <div key={f.id} className={`sticker stamp ${f.kind}`}>{f.text}</div>
+            ))}
+          </div>
+          <div className="hint">{hud.device === 'gamepad' ? 'Ⓧ push · LT pump' : 'W push · Space ollie · Shift pump · ` debug'}{hud.replay !== 'idle' ? ` · replay ${hud.replay}` : ''}</div>
           <div className="dev-buttons">
             <button className="sticker mini" onClick={() => (window as unknown as { __corgi: Game }).__corgi.toggleRecord()}>{hud.replay === 'recording' ? '■ stop rec' : '● rec'}</button>
             <button className="sticker mini" onClick={() => (window as unknown as { __corgi: Game }).__corgi.playReplay()}>▶ replay</button>

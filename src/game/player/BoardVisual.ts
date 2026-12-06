@@ -1,6 +1,6 @@
 import {
   BoxGeometry, CapsuleGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Quaternion,
-  SphereGeometry, Vector3, ConeGeometry,
+  SphereGeometry, Vector3, ConeGeometry, Euler,
 } from 'three';
 import { physicsConfig as cfg } from '../../config/physics';
 
@@ -16,6 +16,10 @@ export class BoardVisual {
   private readonly wheels: Mesh[] = [];
   private wheelAngle = 0;
   private crouch = 0;
+  private popPitch = 0;
+  private tumble = 0;
+  private readonly tmpQ = new Quaternion();
+  private readonly tmpE = new Euler();
 
   constructor() {
     const deckMat = new MeshStandardMaterial({ color: '#e46b9a', roughness: 0.7 });
@@ -79,15 +83,31 @@ export class BoardVisual {
     this.root.add(this.rider);
   }
 
-  /** Apply an interpolated pose. distance = metres rolled this frame (signed). */
-  update(pos: Vector3, q: Quaternion, distance: number, steer: number, crouching: boolean, dt: number): void {
+  /** Board pops nose-up then levels under the paws (visual only; spec §5.5). */
+  pop(): void {
+    this.popPitch = 1;
+  }
+
+  /**
+   * Apply an interpolated pose. rider = rider/board frame; deckLocal = deck offset relative
+   * to the rider (flip roll, shove-it yaw, manual pitch). distance = metres rolled (signed).
+   */
+  update(pos: Vector3, rider: Quaternion, deckLocal: Quaternion, distance: number, steer: number, crouch: number, state: string, dt: number): void {
     this.root.position.copy(pos);
-    this.root.quaternion.copy(q);
-    this.wheelAngle += distance / cfg.wheelRadius;
+    this.root.quaternion.copy(rider);
+    if (state !== 'Grinding') this.wheelAngle += distance / cfg.wheelRadius;
     for (const w of this.wheels) w.rotation.x = this.wheelAngle;
-    this.board.rotation.z = -steer * 0.08; // visual truck lean only
-    this.crouch += ((crouching ? 1 : 0) - this.crouch) * (1 - Math.exp(-dt / 0.06));
-    this.rider.scale.set(1, 1 - 0.25 * this.crouch, 1);
-    this.rider.rotation.z = -steer * 0.12;
+    const k = (tau: number) => 1 - Math.exp(-dt / tau);
+    this.popPitch = Math.max(0, this.popPitch - dt / 0.28);
+    const pitch = -Math.sin(Math.min(1, this.popPitch) * Math.PI) * 0.45; // nose up, then level
+    this.tmpE.set(pitch, 0, -steer * 0.08);
+    this.board.quaternion.copy(deckLocal).multiply(this.tmpQ.setFromEuler(this.tmpE));
+    this.crouch += (crouch - this.crouch) * k(0.06);
+    const bailing = state === 'Bail';
+    this.tumble = bailing ? this.tumble + dt * 9 : this.tumble * (1 - k(0.08));
+    this.rider.scale.set(1, 1 - 0.28 * this.crouch, 1);
+    this.rider.rotation.set(bailing ? this.tumble : 0, 0, -steer * 0.12 + (bailing ? Math.sin(this.tumble) * 0.6 : 0));
+    this.rider.position.x = bailing ? Math.sin(this.tumble * 0.5) * 0.25 : 0;
+    if (bailing) this.board.quaternion.multiply(this.tmpQ.setFromEuler(this.tmpE.set(0, 0, Math.min(Math.PI, this.tumble * 0.6))));
   }
 }

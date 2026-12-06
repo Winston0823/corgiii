@@ -72,8 +72,61 @@ export const physicsConfig = {
   curvatureFilterTau: 0.06,
   autoPumpFraction: 0, // optional assist (0 = off)
 
-  // Air
-  airDrag: 0.002,
+  // Ollie (spec §5.5)
+  popSpeedMin: 3.3, // m/s along the pop direction with a quick tap
+  popSpeedMax: 4.2, // with a full crouch charge
+  crouchChargeMin: 0.12,
+  crouchChargeMax: 0.4,
+  popUpBlend: 0.25, // 0 = pop purely along support normal, 1 = purely world up
+  coyoteTime: 0.07,
+  jumpBufferTime: 0.1,
+  popLockout: 0.12, // s after a pop during which contact cannot re-ground the board
+
+  // Air (spec §5.5)
+  airSteerAccel: 1.0,
+  spinAccel: 22, // rad/s^2 while Q/E held
+  maxSpinRate: 7.5, // rad/s
+  spinDamping: 0.4, // 1/s, decay when Q/E released and no settle assist
+  spinSettleGain: 6, // 1/s: released spins ease onto the next 180 (assist)
+  spinSettleMaxDeg: 70, // assist only engages this close to the next 180
+  flipRate: 15, // rad/s deck roll (kick/heelflip ~0.42 s per 360)
+  shoveRate: 12, // rad/s deck yaw (pop shove-it)
+
+  // Landing (spec §5.6); tilt values scaled by the assist preset
+  cleanLandingTiltDeg: 20,
+  wobbleLandingTiltDeg: 42,
+  cleanHeadingDeg: 30, // board heading vs travel (fakie allowed)
+  bailHeadingDeg: 62,
+  flipCatchDeg: 30, // deck roll/yaw residual still counted as caught
+  flipBailDeg: 60,
+  wobbleImpactSpeed: 4.5,
+  bailImpactSpeed: 7,
+  wobbleTime: 0.45,
+  landingYawAssistDeg: 15, // max heading correction toward travel on landing
+
+  // Bail / recovery
+  recoveryDelay: 0.7,
+  recoveryTime: 0.35,
+  bailDecel: 5,
+  safePoseInterval: 0.5,
+
+  // Grinds (spec §5.7)
+  grindCaptureDistance: 0.12,
+  grindHeadingTolDeg: 25,
+  grindMinSpeed: 0.6,
+  grindCaptureBlend: 0.08,
+  grindFriction5050: 0.06, // equivalent friction coefficient along the rail
+  grindFrictionSlide: 0.18,
+  grindRecaptureCooldown: 0.4,
+  grindDeckClearance: 0.2, // COM height above the rail top while grinding
+
+  // Manual (spec §5.7)
+  manualPitchDeg: 11,
+  manualMinSpeed: 1.0,
+  manualExtraDecel: 0.35,
+  manualInstability: 3.0, // 1/s^2: balance angle grows unless corrected
+  manualControl: 5.0, // rad/s^2 per unit W/S input
+  manualLimit: 1.0, // balance units before falling out of the manual
 
   // Reset
   resetBelowY: -8,
@@ -83,8 +136,8 @@ export type PhysicsConfig = typeof physicsConfig;
 
 /** Assist presets change forgiveness, never the underlying laws (spec §5.9). */
 export const assistPresets = {
-  flow: { landingAssist: 1.0, pumpTimingWindowScale: 1.3 },
-  precision: { landingAssist: 0.5, pumpTimingWindowScale: 0.8 },
+  flow: { landingAssist: 1.0, pumpTimingWindowScale: 1.3, landingTiltScale: 1.25, railCaptureScale: 1.6, autoGrind: true, manualAssist: 0.5, spinSettle: 1 },
+  precision: { landingAssist: 0.5, pumpTimingWindowScale: 0.8, landingTiltScale: 0.85, railCaptureScale: 1.0, autoGrind: false, manualAssist: 0, spinSettle: 0.5 },
 } as const;
 
 /** Surface profiles vary smoothly (spec §5.3). Multipliers on rolling resistance and grip. */

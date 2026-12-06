@@ -228,6 +228,47 @@ def build_bowl(b, c, half, r_bottom, R, angle, segs_profile, segs_round):
     return depth
 
 
+def tube(b, name, centre_pts, radius, surface, sides=10):
+    """Round rail mesh along a polyline (runtime coords), closed end caps."""
+    verts, faces = [], []
+    n = len(centre_pts)
+    for i, c in enumerate(centre_pts):
+        a = centre_pts[max(i - 1, 0)]
+        z = centre_pts[min(i + 1, n - 1)]
+        t = [z[k] - a[k] for k in range(3)]
+        tl = math.sqrt(sum(x * x for x in t)) or 1.0
+        t = [x / tl for x in t]
+        # frame: up projected perpendicular to tangent, side = t x up
+        up = [0.0, 1.0, 0.0]
+        d = sum(up[k] * t[k] for k in range(3))
+        u = [up[k] - d * t[k] for k in range(3)]
+        ul = math.sqrt(sum(x * x for x in u))
+        u = [x / ul for x in u]
+        sd = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]]
+        for j in range(sides):
+            ang = 2 * math.pi * j / sides
+            verts.append(tuple(c[k] + radius * (math.cos(ang) * u[k] + math.sin(ang) * sd[k]) for k in range(3)))
+    for i in range(n - 1):
+        for j in range(sides):
+            a0, a1 = i * sides + j, i * sides + (j + 1) % sides
+            faces.append((a0, a1, a1 + sides, a0 + sides))
+    faces.append(tuple(range(sides)))
+    faces.append(tuple((n - 1) * sides + j for j in reversed(range(sides))))
+    b.mesh(name, verts, faces, surface)
+
+
+def add_rail_guide(rid, kind, pts, radius, surface):
+    """RAIL_ guide: an edge-only mesh in the .blend (not exported to GLB); the
+    runtime gets sampled points from the sidecar JSON."""
+    me = bpy.data.meshes.new("RAIL_" + rid)
+    me.from_pydata([to_bl(p) for p in pts], [(i, i + 1) for i in range(len(pts) - 1)], [])
+    ob = bpy.data.objects.new("RAIL_" + rid, me)
+    ob["kind"], ob["radius"], ob["surface"] = kind, radius, surface
+    bpy.context.scene.collection.objects.link(ob)
+    return {"id": rid, "kind": kind, "radius": radius, "surface": surface,
+            "points": [[round(c, 5) for c in p] for p in pts]}
+
+
 def add_spawn(name, pos, fwd):
     ob = bpy.data.objects.new("SPAWN_" + name, None)
     ob.location = to_bl(pos)
@@ -319,6 +360,23 @@ def main():
     # Sunken bowl: flat bottom r=2, 2.4 m radius transition to 75°, lip at ground level.
     depth = build_bowl(b, bowl_c, bowl_half, 2.0, 2.4, 75.0, 24, 64)
 
+    # Rails & ledge (spec §8 lab: straight and curved rails, ledge). One line along z=-10:
+    # straight round rail then a 5 m radius quarter-circle rail; a ledge alongside.
+    rails = []
+    r_rad, r_top = 0.025, 0.40
+    straight = [(x, r_top - r_rad, -10.0) for x in [-8.0 + 0.25 * i for i in range(25)]]
+    tube(b, "rail_straight", straight, r_rad, "metal")
+    rails.append(add_rail_guide("rail_straight", "rail", straight, r_rad, "metal"))
+    cx, cz, R = 4.0, -15.0, 5.0
+    curved = [(cx + R * math.sin(math.radians(a)), 0.35 - r_rad, cz + R * math.cos(math.radians(a)))
+              for a in [i * 90.0 / 40 for i in range(41)]]
+    tube(b, "rail_curved", curved, r_rad, "metal")
+    rails.append(add_rail_guide("rail_curved", "rail", curved, r_rad, "metal"))
+    for (px, py, pz) in [straight[0], straight[12], straight[-1], curved[0], curved[20], curved[-1]]:
+        b.box(f"post_{px:.1f}_{pz:.1f}", (px - 0.02, 0.0, pz - 0.02), (px + 0.02, py - r_rad, pz + 0.02), "metal")
+    b.box("ledge", (-8.0, 0.0, -14.3), (-2.0, 0.4, -13.8), "concrete")
+    rails.append(add_rail_guide("ledge", "ledge", [(-8.0, 0.4, -13.8), (-2.0, 0.4, -13.8)], 0.0, "concrete"))
+
     spawns = [
         add_spawn("start", (0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
         add_spawn("flat", (0.0, 0.0, -15.0), (0.0, 0.0, 1.0)),
@@ -328,16 +386,19 @@ def main():
         add_spawn("spine", (16.0, 0.0, 10.0), (1.0, 0.0, 0.0)),
         add_spawn("bowl", (bowl_c[0], -depth, bowl_c[1]), (1.0, 0.0, 0.0)),
         add_spawn("platform", (33.0, 0.0, 34.0), (0.0, 0.0, -1.0)),
+        add_spawn("rails", (-22.0, 0.0, -10.0), (1.0, 0.0, 0.0)),
+        add_spawn("ledge", (-22.0, 0.0, -13.3), (1.0, 0.0, 0.0)),
     ]
 
     os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
     data = collision_json(spawns)
+    data["rails"] = rails
     with open(OUT_COL, "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
 
     # GLB: visual meshes + spawn markers only (collision lives in the sidecar JSON).
     for o in bpy.context.view_layer.objects:
-        o.select_set(not o.name.startswith("COL_"))
+        o.select_set(not o.name.startswith(("COL_", "RAIL_")))
     bpy.ops.export_scene.gltf(
         filepath=OUT_GLB, export_format="GLB", use_selection=True,
         export_extras=True, export_yup=True, export_apply=True,

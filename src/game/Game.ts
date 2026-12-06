@@ -39,6 +39,8 @@ export interface HudState {
   state: string;
   device: 'keyboard' | 'gamepad';
   replay: 'idle' | 'recording' | 'playing';
+  /** Recent banked tricks / bails, newest last (shown only briefly, spec §11). */
+  feed: Array<{ id: number; text: string; kind: 'trick' | 'bail' }>;
 }
 
 /**
@@ -53,6 +55,10 @@ export class Game {
   private curr = createSnapshot();
   private readonly renderPos = new Vector3();
   private readonly renderQuat = new Quaternion();
+  private readonly renderDeck = new Quaternion();
+  private readonly deckLocal = new Quaternion();
+  private feed: HudState['feed'] = [];
+  private feedId = 0;
   private readonly lastRenderPos = new Vector3();
   private readonly fwd = new Vector3();
   private raf = 0;
@@ -112,6 +118,15 @@ export class Game {
 
   private attach(): void {
     const d = this.disposer;
+    const ev = this.sim.events;
+    const push = (text: string, kind: 'trick' | 'bail') => {
+      this.feed = [...this.feed, { id: ++this.feedId, text, kind }].slice(-4);
+      const id = this.feedId;
+      setTimeout(() => (this.feed = this.feed.filter((f) => f.id !== id)), 2600);
+    };
+    d.add(ev.on('TrickDetected', (e) => push(e.grindTime ? `${e.name} ${e.grindTime.toFixed(1)}s` : e.name, 'trick')));
+    d.add(ev.on('Bail', () => push('bail!', 'bail')));
+    d.add(ev.on('Takeoff', (e) => e.reason === 'pop' && this.visual.pop()));
     d.listen(window, 'resize', () => this.renderer.resize());
     d.listen(document, 'visibilitychange', () => {
       if (document.hidden) this.pause();
@@ -188,14 +203,22 @@ export class Game {
     const a = this.clock.alpha;
     this.renderPos.lerpVectors(this.prev.position, this.curr.position, a);
     this.renderQuat.slerpQuaternions(this.prev.quaternion, this.curr.quaternion, a);
+    this.renderDeck.slerpQuaternions(this.prev.deckQuaternion, this.curr.deckQuaternion, a);
+    this.deckLocal.copy(this.renderQuat).invert().multiply(this.renderDeck);
     this.fwd.set(0, 0, 1).applyQuaternion(this.renderQuat);
     const rolled = this.renderPos.clone().sub(this.lastRenderPos).dot(this.fwd);
     this.lastRenderPos.copy(this.renderPos);
     const b = this.sim.board;
-    this.visual.update(this.renderPos, this.renderQuat, Math.abs(rolled) < 2 ? rolled : 0, b.steer, b.crouching, dt);
+    const crouch = b.crouching ? 1 : Math.min(1, b.ollieCharge / physicsConfig.crouchChargeMax + (b.ollieCharge > 0 ? 0.4 : 0));
+    this.visual.update(this.renderPos, this.renderQuat, this.deckLocal, Math.abs(rolled) < 2 ? rolled : 0, b.steer, crouch, this.curr.state, dt);
     this.cam.update(this.renderPos, this.curr.velocity, this.fwd, dt || 1 / 60);
     this.renderer.followShadow(this.renderPos);
+    const c = this.curr;
     this.debug.update(this.curr, dt, steps, {
+      air: `spin ${c.air.spinDeg.toFixed(0)}° roll ${c.air.rollDeg.toFixed(0)}° shove ${c.air.deckYawDeg.toFixed(0)}°`,
+      rail: c.grind ? `${c.grind.railId} ${c.grind.type} s=${c.grind.s.toFixed(2)} v=${c.grind.speed.toFixed(2)}` : '-',
+      manual: c.state === 'Manual' ? c.manualBalance.toFixed(2) : '-',
+      landing: c.landing,
       spawn: this.sim.spawnId,
       replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle',
       assist: b.assist,
@@ -204,7 +227,7 @@ export class Game {
     this.hudAcc += dt;
     if (this.onHud && this.hudAcc > 0.1) {
       this.hudAcc = 0;
-      this.onHud({ speed: this.curr.speed, state: this.curr.state, device: this.input.lastDevice, replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle' });
+      this.onHud({ speed: this.curr.speed, state: this.curr.state, device: this.input.lastDevice, replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle', feed: this.feed });
     }
   }
 

@@ -1,4 +1,5 @@
 import { RAPIER, Groups, interaction } from '../physics/PhysicsWorld';
+import type { RailData } from '../skate/Rails';
 
 /** Sidecar collision data exported from Blender (assets-source/blender/build_lab.py). */
 export interface LevelCollisionData {
@@ -13,6 +14,7 @@ export interface LevelCollisionData {
   }>;
   spawns: Array<{ id: string; position: [number, number, number]; forward: [number, number, number] }>;
   resetBelowY: number;
+  rails?: RailData[];
 }
 
 export interface StaticMeshInfo {
@@ -106,6 +108,12 @@ export class LevelCollision {
     out.y = y / len;
     out.z = z / len;
     return true;
+  }
+
+  /** Rail tubes and their posts block the body but are never wheel support. */
+  isRail(colliderHandle: number): boolean {
+    const id = this.byCollider.get(colliderHandle)?.id ?? '';
+    return id.startsWith('rail_') || id.startsWith('post_');
   }
 
   surfaceOf(colliderHandle: number): string {
