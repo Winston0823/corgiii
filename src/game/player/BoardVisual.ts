@@ -3,6 +3,15 @@ import {
   SphereGeometry, Vector3, ConeGeometry, Euler,
 } from 'three';
 import { physicsConfig as cfg } from '../../config/physics';
+import { createPainterlyMaterial, painterlyPresets, type PainterlyPreset } from '../render/painterly/PainterlyMaterial';
+import type { Material } from 'three';
+
+/** Material factory: painterly presets, or plain standard materials for the graybox look. */
+export type MaterialFactory = (preset: PainterlyPreset, color?: string) => Material;
+export const painterlyFactory: MaterialFactory = (preset, color) =>
+  createPainterlyMaterial({ ...painterlyPresets[preset], ...(color ? { color } : {}), brushSpace: 'uv' });
+export const standardFactory: MaterialFactory = (preset, color) =>
+  new MeshStandardMaterial({ color: color ?? painterlyPresets[preset].color, roughness: preset === 'metal' ? 0.35 : 0.8, metalness: preset === 'metal' ? 0.6 : 0 });
 
 /**
  * Graybox stand-in for the corgi + board (P1 physics validation only; spec §0 forbids
@@ -21,11 +30,11 @@ export class BoardVisual {
   private readonly tmpQ = new Quaternion();
   private readonly tmpE = new Euler();
 
-  constructor() {
-    const deckMat = new MeshStandardMaterial({ color: '#e46b9a', roughness: 0.7 });
-    const gripMat = new MeshStandardMaterial({ color: '#3a3340', roughness: 0.95 });
-    const truckMat = new MeshStandardMaterial({ color: '#b9bec7', roughness: 0.35, metalness: 0.6 });
-    const wheelMat = new MeshStandardMaterial({ color: '#f6d365', roughness: 0.6 });
+  constructor(mat: MaterialFactory = standardFactory) {
+    const deckMat = mat('paintedPink', '#e46b9a');
+    const gripMat = mat('paintedConcrete', '#3a3340');
+    const truckMat = mat('metal');
+    const wheelMat = mat('paintedPink', '#f6d365');
     const deck = new Mesh(new BoxGeometry(cfg.boardWidth, 0.018, cfg.boardLength), deckMat);
     const grip = new Mesh(new BoxGeometry(cfg.boardWidth * 0.96, 0.004, cfg.boardLength * 0.94), gripMat);
     grip.position.y = 0.011;
@@ -49,9 +58,9 @@ export class BoardVisual {
     this.root.add(this.board);
 
     // Placeholder corgi: long low body, white chest, big ears. Four short legs on the deck.
-    const fur = new MeshStandardMaterial({ color: '#e0a15c', roughness: 0.9 });
-    const cream = new MeshStandardMaterial({ color: '#f7f1e4', roughness: 0.9 });
-    const dark = new MeshStandardMaterial({ color: '#30313a', roughness: 0.5 });
+    const fur = mat('fur', '#e0a15c');
+    const cream = mat('furCream');
+    const dark = mat('furCream', '#30313a');
     const body = new Mesh(new CapsuleGeometry(0.11, 0.3, 6, 12), fur);
     body.rotation.x = Math.PI / 2;
     body.position.set(0, 0.17, -0.02);

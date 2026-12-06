@@ -105,6 +105,7 @@ export function SettingsPanel({ game }: { game: Game | null }) {
           <Toggle label="Invert camera Y" value={s.invertY} onChange={(v) => set({ invertY: v })} />
           <Toggle label="Reduced motion" value={s.reducedMotion} onChange={(v) => set({ reducedMotion: v })} />
           <Toggle label="Show speed" value={s.showSpeed} onChange={(v) => set({ showSpeed: v })} />
+          <Choice label="Look (on next load)" value={s.look} options={[['painterly', 'Painterly'], ['graybox', 'Graybox lab']]} onChange={(v) => set({ look: v })} />
           <Choice label="Quality (on next load)" value={s.quality} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(v) => set({ quality: v })} />
           {!settingsStore.persistent && <p className="note">Settings can’t be saved in this browser (storage blocked); they last until you close the tab.</p>}
         </div>

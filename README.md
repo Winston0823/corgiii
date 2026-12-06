@@ -1,7 +1,7 @@
 # Corgi Skate
 
 Browser skateboarding sandbox starring a corgi. TypeScript · Vite · three.js · Rapier · React.
-Current build: **P1 physics lab** (graybox board motor; no tricks yet).
+Current build: **P4**: physics lab with ollies, flips, spins, grinds, manuals, bails, remappable controls, chase/orbit camera, and the painterly look (open **Look lab** on the title screen for the standard-vs-painterly A/B).
 
 ```bash
 npm install
@@ -11,7 +11,8 @@ npm run e2e        # Playwright smoke (builds required: npm run build first)
 npm run build
 ```
 
-Controls: **W** push · **A/D** carve · **S** brake · **Shift** hold to crouch, release on a transition to pump · **R** reset · **1** next lab spot · **`** debug overlay (probes, normals, energy). Gamepad: left stick, X push, B brake, triggers pump.
+Controls (remappable in Esc → Settings → Keys): **W** push · **A/D** carve · **S** brake · **Space** hold/release ollie · **Shift** crouch, release on a ramp to pump · **Q/E** spin · **F+A/D** kick/heelflip · **F+W/S** shove-it · **G** grind (automatic in Flow) · **C+W/S** nose/tail manual · **V** recenter camera · mouse drag to look · **R** reset · **1** next spot · **`** debug · **Esc** pause.
+Gamepad: left stick steer, A ollie, X push, B brake, Y grind, LB/RB spin, LT pump, RT flip, D-pad ↓ manual, right stick camera (or flick tricks in settings).
 
 Debug: rec / replay buttons (bottom right) record your inputs and replay them deterministically.
 

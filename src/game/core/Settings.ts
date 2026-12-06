@@ -18,6 +18,8 @@ export interface Settings {
   cameraProfile: 'skate' | 'platforming';
   reducedMotion: boolean;
   quality: GraphicsQuality;
+  /** Painterly look (default) or the metre-grid graybox for physics testing. */
+  look: 'painterly' | 'graybox';
   showSpeed: boolean;
 }
 
@@ -37,6 +39,7 @@ export function defaultSettings(prefersReducedMotion = false): Settings {
     cameraProfile: 'skate',
     reducedMotion: prefersReducedMotion,
     quality: 'medium',
+    look: 'painterly',
     showSpeed: true,
   };
 }
@@ -78,6 +81,7 @@ export function migrateSettings(raw: unknown, prefersReducedMotion = false): Set
     cameraProfile: oneOf(r.cameraProfile, ['skate', 'platforming'] as const, d.cameraProfile),
     reducedMotion: typeof r.reducedMotion === 'boolean' ? r.reducedMotion : d.reducedMotion,
     quality: oneOf(r.quality, ['low', 'medium', 'high'] as const, d.quality),
+    look: oneOf(r.look, ['painterly', 'graybox'] as const, d.look),
     showSpeed: typeof r.showSpeed === 'boolean' ? r.showSpeed : d.showSpeed,
   };
 }

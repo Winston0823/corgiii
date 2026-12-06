@@ -15,7 +15,10 @@ import { emptyFrame, wasPressed } from './input/actions';
 import type { LevelCollisionData } from './levels/LevelCollision';
 import { Renderer } from './render/Renderer';
 import { createGrayboxMaterial, surfaceColors } from './render/GrayboxMaterial';
-import { BoardVisual } from './player/BoardVisual';
+import { BoardVisual, painterlyFactory, standardFactory } from './player/BoardVisual';
+import { createPainterlyMaterial, painterlyPresets, type PainterlyPreset } from './render/painterly/PainterlyMaterial';
+import { loadPainterlyTextures, setupPainterlyEnvironment } from './render/painterly/Environment';
+import type { Material } from 'three';
 import { ChaseCamera } from './camera/ChaseCamera';
 import { DebugPanel } from './debug/DebugPanel';
 import { ReplayPlayer, ReplayRecorder, type ReplayData } from './debug/Replay';
@@ -105,18 +108,32 @@ export class Game {
     ]);
     const sim = await Simulation.create(collision, { spawnId: 'start' });
     const renderer = new Renderer(canvas, settings.get().quality);
+    const painterly = settings.get().look === 'painterly';
+    if (painterly) {
+      const textures = await loadPainterlyTextures(import.meta.env.BASE_URL + 'assets/', renderer.renderer);
+      const env = setupPainterlyEnvironment(renderer.scene, renderer.renderer, textures);
+      renderer.useLights(env.sun, env.fill);
+    }
     const gltf = await new GLTFLoader().parseAsync(glb, '');
-    const mats = new Map<string, ReturnType<typeof createGrayboxMaterial>>();
+    const mats = new Map<string, Material>();
+    // Lab surfaces -> painterly presets (world-space brush for static scenery).
+    const surfacePreset: Record<string, PainterlyPreset> = { concrete: 'stoneFlat', painted: 'paintedConcrete', wood: 'wood', metal: 'metal', grass: 'grass' };
+    // Park palette after the hero concept: pale cool concrete, lavender/pink skate surfaces.
+    const surfaceColor: Record<string, string> = { concrete: '#e8e2ea', painted: '#c4b0e6', wood: '#e3b3c8', metal: '#b9c0cc', grass: '#a5c98a' };
     gltf.scene.traverse((o: Object3D) => {
       if (!(o instanceof Mesh)) return;
       const surface = (o.userData.surface as string) ?? 'concrete';
-      if (!mats.has(surface)) mats.set(surface, createGrayboxMaterial(surfaceColors[surface] ?? surfaceColors.concrete));
+      if (!mats.has(surface)) {
+        mats.set(surface, painterly
+          ? createPainterlyMaterial({ ...painterlyPresets[surfacePreset[surface] ?? 'stoneFlat'], color: surfaceColor[surface] ?? surfaceColor.concrete })
+          : createGrayboxMaterial(surfaceColors[surface] ?? surfaceColors.concrete));
+      }
       o.material = mats.get(surface)!;
       o.receiveShadow = true;
       o.castShadow = true;
     });
     renderer.scene.add(gltf.scene);
-    const visual = new BoardVisual();
+    const visual = new BoardVisual(painterly ? painterlyFactory : standardFactory);
     renderer.scene.add(visual.root);
     const cam = new ChaseCamera(renderer.camera, sim.physics.world);
     const debug = new DebugPanel(overlay, renderer.scene);

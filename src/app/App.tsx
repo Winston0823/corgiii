@@ -2,12 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import type { Game, HudState } from '../game/Game';
 import { settingsStore } from './settingsStore';
 import { ControlsGuide, PauseMenu, SettingsPanel, useSettings } from './Menus';
+import { lazy, Suspense } from 'react';
 
-type Phase = { kind: 'landing' } | { kind: 'loading'; pct: number; label: string } | { kind: 'playing' } | { kind: 'error'; message: string };
+const BenchHost = lazy(() => import('../bench/BenchHost').then((m) => ({ default: m.BenchHost })));
+
+type Phase = { kind: 'bench' } | { kind: 'landing' } | { kind: 'loading'; pct: number; label: string } | { kind: 'playing' } | { kind: 'error'; message: string };
 
 
 export function App() {
-  const [phase, setPhase] = useState<Phase>({ kind: 'landing' });
+  const [phase, setPhase] = useState<Phase>(location.hash.startsWith('#bench') ? { kind: 'bench' } : { kind: 'landing' });
+  if (phase.kind === 'bench') {
+    return (
+      <div className="app">
+        <Suspense fallback={null}>
+          <BenchHost onExit={() => { history.replaceState(null, '', location.pathname); setPhase({ kind: 'landing' }); }} />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="app">
       {phase.kind === 'playing' || phase.kind === 'loading' ? (
@@ -19,7 +31,7 @@ export function App() {
           loading={phase.kind === 'loading' ? phase : null}
         />
       ) : null}
-      {phase.kind === 'landing' && <Landing onPlay={() => setPhase({ kind: 'loading', pct: 0, label: 'starting' })} />}
+      {phase.kind === 'landing' && <Landing onPlay={() => setPhase({ kind: 'loading', pct: 0, label: 'starting' })} onBench={() => { history.replaceState(null, '', '#bench'); setPhase({ kind: 'bench' }); }} />}
       {phase.kind === 'error' && (
         <div className="screen">
           <div className="sticker card">
@@ -33,7 +45,7 @@ export function App() {
   );
 }
 
-function Landing({ onPlay }: { onPlay: () => void }) {
+function Landing({ onPlay, onBench }: { onPlay: () => void; onBench: () => void }) {
   const [showSettings, setShowSettings] = useState(false);
   return (
     <div className="screen landing">
@@ -44,6 +56,7 @@ function Landing({ onPlay }: { onPlay: () => void }) {
         <div className="row-buttons">
           <button className="sticker btn play" onClick={onPlay} autoFocus>Play</button>
           <button className="sticker btn alt" onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings}>Settings</button>
+          <button className="sticker btn alt" onClick={onBench}>Look lab</button>
         </div>
       </div>
       <div className="sticker card controls">

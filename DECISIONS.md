@@ -34,3 +34,49 @@ Running record of engineering decisions (spec §0). Newest milestone last.
 - Grip default 0.8 feels "sim" (4.5 m radius at 21 km/h). Expect to raise toward 1.0 after playtest.
 - Half pipe loses ~15–20 % height per pass without pumping (2 m transitions are small; rolling loss under 2 g load). A well-timed pump bot only *slows* the decay (−0.05 m/pass). Spec wants pumping to be able to maintain/gain; likely raise `maxPumpWork` (35 → ~45 J) or allow pumping on the descending transition too. Needs your playtest.
 - Assist presets exist (`flow`/`precision`) but there is no settings UI yet.
+
+## P2 — Air, grinds, manual, landing (2026-12-06)
+
+| # | Decision | Why |
+|---|---|---|
+| D19 | Ollie = impulse along support normal blended 25 % with world up; outward-only on steep walls; one pop per support period; 70 ms coyote, 100 ms buffer; 120 ms pop lockout before contact can re-ground | Spec §5.5. Measured: tap 0.55 m rise, full charge 0.88 m; forward speed kept within 2 %. |
+| D20 | Rider spin rotates the rider/board frame about world up; flips (roll) and shove-its (deck yaw) are a **deck offset** relative to the rider; all angles accumulate incrementally and signed | Board rotates independently of the rider; no Euler wrap; partial rotations measurable. |
+| D21 | **Bounded spin settle assist**: on releasing Q/E, if within 70° of the next 180 the spin eases onto it (Flow full, Precision half); decided once at release | Without it, any spin over-rotated (spin rate persists) and 180s were unlandable; first version settled everything, so sideways landings never bailed. Spec allows bounded landing assist. |
+| D22 | Landing judgement is a pure function (`Landing.ts`): tilt, heading vs travel (abs, so fakie is fine), flip/shove residual, impact speed, leftover spin; worst criterion wins | Unit-testable thresholds; Flow scales tilt tolerance ×1.25, Precision ×0.85. |
+| D23 | Tricks bank (`TrickDetected`) only on a non-bail landing; bails drop the pending line | "No score for tricks not landed" (spec §5.6). |
+| D24 | Bail: controls off, tumble visual, heavy scrub; after 0.7 s recover in place if that spot is flat and slow, else last safe pose (stable, flat, 4 contacts, ≥0.3 s) | Spec §5.6. |
+| D25 | Grind = body switched to **kinematic**, moved by arc length `s` with signed speed, gravity along tangent, μ·g friction (50-50 0.06, boardslide 0.18); dynamic body restored with tangent velocity on exit | One physics authority per state (spec §5.7). Measured 50-50 decel 0.667 m/s² = μg 0.589 + drag 0.08. |
+| D26 | Rail capture: truck contact point within 0.12 m (×1.6 Flow), from above only, not rising, speed ≥0.6 m/s, heading within 25° (50-50) or crosswise (boardslide), line of sight from COM (rails excluded), 0.4 s per-rail recapture cooldown; Flow auto-grinds, Precision needs G | Never snaps across walls/floors (tested with a hidden rail under the platform). |
+| D27 | Swept ball cast along the rail each tick; a hit ends the grind as a bail | Obstruction (spec §5.7). |
+| D28 | Rail tubes/posts block the body but are never wheel support (probes + suspension projection exclude them) | Otherwise the board "rode" rails as ground. |
+| D29 | Manual: unstable balance θ̈ = k·θ + control·input + terrain − assist·(damping); physical support stays 4-probe, deck pitch 11° is a visual offset | "No suspension explosion" (load stayed 1.000 ± 0.0004 g); spec allows pitch about a truck; physical single-truck support deferred. |
+
+## P3 — Controls and camera
+
+| # | Decision | Why |
+|---|---|---|
+| D30 | `InputState` tracks holders per source (keyboard, each pad button, stick, gestures) | One device releasing must not release another's hold. |
+| D31 | Gamepad: buttons may drive several actions; left stick is analog steer **and** digital left/right (hysteresis 0.6/0.4); up/down become push/brake only while Flip (RT) or Manual (D-pad ↓) is held | No core trick requires analog input (spec §6). |
+| D32 | Right stick: camera (default) or flick gestures (setting). Gesture = pull down crouch (pump), flick up within 220 ms = ollie (charged by the crouch), through a side = kick/heelflip at the pop; slow return = stand up | Timestamped, so poll rate does not matter (tested at 16 ms and 4 ms sampling). |
+| D33 | Settings v2 in localStorage with migration from v1, validation, storage-failure fallback; rebinding moves a key from its old action; Esc/pause always reachable | Spec §11. |
+| D34 | Camera heading is an angle, rate-limited (2.4 rad/s skate profile), follows travel only on flat ground (normal.y > 0.8) or fast horizontal air, holds on ramps/walls | No sudden 180 when riding fakie; QP stays framed. |
+| D35 | Final unsmoothed sphere cast from rider to the smoothed camera position clamps it to free space; when squeezed close, aim moves from look-target toward the rider | Half-pipe fixture exposed smoothing lag pushing the camera into the opposite wall and the rider out of frame. |
+| D36 | Mouse orbit = drag on canvas (pointer capture), 1.6 s grace then eases back while moving; free view while idle; recenter key V / L3 | Spec §6. No pointer lock (fits the website and the artifact frame). |
+
+## P4 — Painterly rendering
+
+| # | Decision | Why |
+|---|---|---|
+| D37 | Painterly = `MeshToonMaterial` + `onBeforeCompile` + `customProgramCacheKey` | Keeps native shadows, skinning, instancing, fog, colour management (spec §9 preference). Verified: skinned mesh, instanced foliage, shadows and fog render in the benchmark with zero shader errors. |
+| D38 | Direct light = soft wrap ramp through an artist palette (lavender shadow → pink mid → warm lit); shadow-map visibility slides along the ramp instead of multiplying to black | "Combine shadow visibility with indirect lighting without double-darkening." |
+| D39 | Brushwork in **world space (tri-planar)** for static scenery, **UV space** for moving/skinned meshes; never screen space | No swimming under camera motion. |
+| D40 | Brush texture is a *data* texture (NoColorSpace, linear); leaf card is *colour* (sRGB); tone mapping once at output with **Neutral** (Khronos PBR Neutral) | ACES desaturated the pastel palette. |
+| D41 | Benchmark A/B renders the **same full view twice**, side by side | The first split cut one view in half, so the halves showed different objects. |
+| D42 | Lab defaults to the painterly look; "Graybox lab" stays in settings | Physics testing keeps the metre grid. |
+| D43 | `patch` renamed `valuePatch` in GLSL | `patch` is reserved in GLSL ES 3.0 (caught by the browser test). |
+
+## Open (P2–P4)
+- Pump strength, grip and spin rates still need your playtest (see P1 notes).
+- Manual uses visual pitch over 4-probe support; true single-truck support is a later refinement.
+- No reverts, no powerslide input, no coping stalls yet.
+- Painterly lab reads warm/peach and low-contrast against the hero image; the real park art (P6) needs whiter concrete, greener foliage, stronger value structure. Concept art pending (Chrome not connected).

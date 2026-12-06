@@ -10,7 +10,8 @@ export class Renderer {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
   readonly camera: PerspectiveCamera;
-  readonly sun: DirectionalLight;
+  sun: DirectionalLight;
+  fill: HemisphereLight;
   private readonly sunOffset = new Vector3(-12, 22, -8);
 
   constructor(readonly canvas: HTMLCanvasElement, quality: GraphicsQuality = 'medium') {
@@ -27,8 +28,9 @@ export class Renderer {
     this.scene.fog = new Fog('#d6d2ee', 45, 140);
     this.camera = new PerspectiveCamera(cameraConfig.fov, 1, cameraConfig.near, cameraConfig.far);
 
-    // Warm sun + lavender-blue ambient fill (spec §9 lighting direction, graybox strength).
-    this.scene.add(new HemisphereLight('#e9e6ff', '#8b7f9e', 1.1));
+    // Graybox lighting; replaced by useSun() when the painterly environment is set up.
+    this.fill = new HemisphereLight('#e9e6ff', '#8b7f9e', 1.1);
+    this.scene.add(this.fill);
     this.sun = new DirectionalLight('#fff1d6', 2.2);
     this.sun.castShadow = q.shadows;
     this.sun.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
@@ -38,6 +40,22 @@ export class Renderer {
     this.sun.shadow.normalBias = 0.06;
     this.scene.add(this.sun, this.sun.target);
     this.resize();
+  }
+
+  /** Swap in the painterly environment's sun/fill, keeping the bounded shadow setup. */
+  useLights(sun: DirectionalLight, fill: HemisphereLight): void {
+    const old = this.sun;
+    sun.castShadow = old.castShadow;
+    sun.shadow.mapSize.copy(old.shadow.mapSize);
+    const a = old.shadow.camera, b = sun.shadow.camera;
+    b.left = a.left; b.right = a.right; b.top = a.top; b.bottom = a.bottom; b.near = a.near; b.far = a.far;
+    sun.shadow.bias = old.shadow.bias;
+    sun.shadow.normalBias = old.shadow.normalBias;
+    this.scene.remove(old, old.target, this.fill);
+    old.dispose();
+    this.sun = sun;
+    this.fill = fill;
+    this.sunOffset.copy(sun.position).normalize().multiplyScalar(30);
   }
 
   /** Keep the bounded shadow region centred near the player. */

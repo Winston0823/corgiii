@@ -1,6 +1,7 @@
 # Test report
 
-**Build:** P0 + P1 · 2026-12-06 · Linux container, Node 22.23.5, Chromium (Playwright 1.63.0, SwiftShader software WebGL)
+**Build:** P0–P4 · 2026-12-06 (P0/P1 section below kept for history; P2–P4 results at the end)
+**Original build:** P0 + P1 · 2026-12-06 · Linux container, Node 22.23.5, Chromium (Playwright 1.63.0, SwiftShader software WebGL)
 **Not tested:** real GPU, real keyboard/gamepad by a human, performance (headless software rendering is not representative; spec §13).
 
 ## Commands and results
@@ -38,3 +39,58 @@ Ollie/air/landing/bail/grind/manual (P2), camera fixtures and orbit (P3), UI siz
 
 ## Screenshots
 `docs/screenshots/`: landing, lab with debug overlay, quarter pipe, half pipe, bowl, banks (software rendering).
+
+
+---
+
+# P2–P4 results (same machine, software WebGL)
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | pass |
+| `npm test` | **12 files, 66/66 passed** (P0/P1 suite + tricks, camera fixtures, settings, gestures) |
+| `npm run build` | pass; landing 75 KB gzip; game chunk 1.69 MB gzip (Rapier WASM inlined); benchmark chunk 2.6 KB + shared three.js 158 KB |
+| `npm run e2e` | **6/6 passed**: smoke, lab views, trick views, pause/rebind (Esc stops the clock; rebinding ollie to J then J pops; setting persisted), menus at 1920×1080, look lab with zero shader errors |
+
+## P2 physics (measured)
+
+| Scenario | Measured | Result |
+|---|---|---|
+| Flat ollie | apex rise 0.633 m; forward speed 4.91 → 4.81 m/s at apex (2 %); exactly 1 pop despite spamming release in air; clean landing; "ollie" banked | pass |
+| Crouch charge | tap 0.545 m, full charge 0.884 m | pass |
+| Coyote | roll off 0.6 m platform, ollie 2 ticks after contact loss → `contactLoss`, `pop` | pass |
+| Jump buffer | release 50 ms before touchdown → pops on landing | pass |
+| Wall pop | on the QP wall, pop velocity (0, 5.24, −1.40): outward | pass |
+| Air steering | lateral Δv 0.627 m/s vs bound 0.650 (accel × airtime); no reversal | pass |
+| 180 | lands clean, rolling fakie, "180" banked | pass |
+| Kickflip | deck roll 360.0°, rider tilt 0.0° (rotation independent of rider), "kickflip" banked | pass |
+| Late flip | "board not caught 116°" → bail, nothing banked, Grounded again after recovery | pass |
+| 90° landing / 4.5 m drop | bail (sideways 65°) / bail (impact 9.35 m/s); fakie roll-away ollie clean | pass |
+| Rail at speed cap, no pop | min COM z −9.776 (rail at −10.0): no tunnelling | pass |
+| 50-50 straight rail | 1 capture, exit "end" after 1.10 s, decel 0.667 m/s² (μg 0.589 + drag), "50-50" banked | pass |
+| Curved rail | exits "end" along −z; COM offset error 0.0000 m after the capture blend | pass |
+| Ledge | captured, exit "end" | pass |
+| Hidden rail under floor / far rail | 0 captures | pass |
+| Rail into wall | exit "obstruction" → bail, 1 capture only | pass |
+| Manual (Precision, no correction) | 1.57 s then falls out (balance); load 1.0002–1.0004 g; 0 airborne ticks; "manual" banked | pass |
+| Manual with correction bot | held the full 4 s | pass |
+| Frame-rate independence (moved to open ground) | 30 fps 0.20 %, 120 fps 0.16 %, 144 fps 0.16 % | pass |
+
+## P3 camera fixtures (headless, every frame)
+
+| Fixture | Min clearance | LOS blocked | Max roll | Rider out of frame |
+|---|---|---|---|---|
+| QP 8.5 m/s air + rollback | 1.79 m | 0 | 6e-17 rad | 0 |
+| Bowl carve laps | 0.98 m | 0 | 1e-16 | 0 |
+| Half pipe (spawned on wall) | 0.20 m | 0 | 2e-16 | 0 (was 53 before fix) |
+| Kickflip + 180 + fakie | 1.22 m | 0 | 8e-17 | 0; max yaw step 9e-16 rad/frame |
+| Beside 0.6 m wall + forced orbit | 1.41 m | 0 | 4e-17 | 0 |
+| Orbit | input 1.00 rad, held 1.00 during grace, 0.011 after return | | | |
+
+## P4 painterly (software rendering: look only, not performance)
+- Look lab: A/B split renders 42 draw calls, 16.9 k triangles, 15 programs; zero shader compile errors. Skinned mesh, instanced alpha foliage, shadows and fog all render with the painterly material.
+- Frame time in this container is SwiftShader (CPU): 117–217 ms median. **Not representative**; real GPU numbers still need measuring (P8).
+- Screenshots: `docs/screenshots/` (bench split, painterly lab views).
+
+## Not tested
+Real keyboard/gamepad by a human; real GPU performance; gamepad hardware (logic is unit-tested); WebGL context loss.

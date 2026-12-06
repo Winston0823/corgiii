@@ -82,6 +82,15 @@ kbd.wide { min-width: 10.5rem; font-size: 0.8rem; }
 .binds { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
 .chip.add { background: #fff; }
 
+.bench-bar { position: absolute; left: 12px; top: 12px; display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.6rem; flex-wrap: wrap; max-width: calc(100vw - 24px); }
+.bench-label { position: absolute; bottom: 16px; padding: 0.2em 0.8em; font-weight: 900; }
+.bench-label.left { left: 25%; transform: translateX(-50%); }
+.bench-label.right { left: 75%; transform: translateX(-50%); }
+.bench .game-canvas::after { content: ''; }
+.bench-tune { position: absolute; right: 12px; top: 64px; width: 330px; padding: 0.8rem 1rem; display: grid; gap: 0.35rem; }
+.bench-tune h3 { margin: 0 0 0.2rem; }
+.bench-tune .field.slider { grid-template-columns: 6.5rem 1fr 2.8rem; font-size: 0.85rem; }
+
 .debug-panel { position: absolute; top: 12px; right: 12px; width: 330px; padding: 10px 12px; background: rgba(48, 49, 58, 0.88); color: #f7f1e4; border-radius: 10px; font: 12px/1.45 ui-monospace, Menlo, monospace; pointer-events: none; }
 .debug-panel div { display: flex; justify-content: space-between; gap: 8px; }
 .debug-panel b { color: var(--yellow); font-weight: 700; }
