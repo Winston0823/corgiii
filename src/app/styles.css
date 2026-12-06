@@ -1,0 +1,64 @@
+/* Sticker UI direction (spec §11): cream labels, charcoal ink, limited accents. Placeholder for P7. */
+:root {
+  --cream: #f7f1e4;
+  --ink: #30313a;
+  --yellow: #f8d15b;
+  --red: #e83e4e;
+  --blue: #3098d1;
+  --mint: #65b99b;
+  --purple: #9867cc;
+  --pink: #ed75a4;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body, #root, .app { margin: 0; height: 100%; overflow: hidden; background: #d9d3ef; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.sticker {
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 14px 18px 12px 16px;
+  box-shadow: 3px 4px 0 var(--ink);
+}
+.btn { padding: 0.55em 1.6em; font-size: 1.4rem; font-weight: 800; letter-spacing: 0.04em; background: var(--yellow); transition: transform 0.08s; }
+.btn:hover { transform: rotate(-1.5deg) scale(1.03); }
+.btn:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.btn:focus-visible, .mini:focus-visible { outline: 3px dashed var(--blue); outline-offset: 4px; }
+
+.screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3rem; padding: 2rem; z-index: 5; }
+.landing { background: radial-gradient(circle at 30% 30%, #fbe7f0 0, #e3dcf6 45%, #cfe0f3 100%); flex-wrap: wrap; }
+.title-block { display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem; }
+.title { margin: 0; font-size: clamp(3.5rem, 10vw, 7.5rem); line-height: 0.86; font-weight: 900; color: var(--pink); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 5px 6px 0 var(--ink); transform: rotate(-3deg); }
+.sub { margin: 0.4rem 0 0.8rem; font-size: 1.15rem; font-weight: 700; }
+.tag { margin: 0; padding: 0.15em 0.7em; font-size: 0.85rem; font-weight: 800; background: var(--mint); transform: rotate(-2deg); }
+.card { padding: 1.2rem 1.5rem; min-width: 300px; max-width: 420px; }
+.card h2 { margin: 0 0 0.6rem; font-size: 1.3rem; }
+.controls ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+.controls li { display: flex; gap: 0.8rem; align-items: center; font-weight: 600; }
+kbd { min-width: 4.2rem; text-align: center; padding: 0.1em 0.5em; border: 2px solid var(--ink); border-radius: 7px; background: #fff; box-shadow: 1px 2px 0 var(--ink); font-family: inherit; font-weight: 800; }
+.note { font-size: 0.85rem; margin: 0.8rem 0 0; }
+.mono { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; word-break: break-word; }
+
+.game-host, .game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.loading { background: rgba(217, 211, 239, 0.92); }
+.bar { height: 16px; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; background: #fff; }
+.bar > div { height: 100%; background: var(--pink); transition: width 0.2s; }
+
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.speed { position: absolute; left: 18px; bottom: 18px; padding: 0.3em 0.8em; display: flex; align-items: baseline; gap: 0.3em; transform: rotate(-2deg); }
+.speed b { font-size: 2rem; font-weight: 900; }
+.speed span { font-weight: 800; font-size: 0.9rem; }
+.hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 0.25em 0.8em; font-size: 0.85rem; font-weight: 700; background: rgba(247, 241, 228, 0.85); border-radius: 10px; }
+.dev-buttons { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 0.5rem; pointer-events: auto; }
+.mini { padding: 0.25em 0.7em; font-size: 0.8rem; font-weight: 800; box-shadow: 2px 2px 0 var(--ink); }
+
+.debug-panel { position: absolute; top: 12px; right: 12px; width: 330px; padding: 10px 12px; background: rgba(48, 49, 58, 0.88); color: #f7f1e4; border-radius: 10px; font: 12px/1.45 ui-monospace, Menlo, monospace; pointer-events: none; }
+.debug-panel div { display: flex; justify-content: space-between; gap: 8px; }
+.debug-panel b { color: var(--yellow); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .bar > div { transition: none; }
+  .btn:hover { transform: none; }
+}

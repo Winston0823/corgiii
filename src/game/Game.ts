@@ -1,0 +1,204 @@
+import { Mesh, type Object3D, Quaternion, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { physicsConfig } from '../config/physics';
+import { defaultKeyBindings, defaultPadButtons, gamepadConfig } from '../config/controls';
+import { AssetRegistry, type ProgressFn } from './core/AssetRegistry';
+import { Disposer } from './core/Disposer';
+import { FixedClock } from './core/FixedClock';
+import { Simulation, createSnapshot, copySnapshot } from './core/Simulation';
+import { InputState } from './input/InputState';
+import { KeyboardSource } from './input/KeyboardSource';
+import { GamepadSource } from './input/GamepadSource';
+import { emptyFrame, wasPressed } from './input/actions';
+import type { LevelCollisionData } from './levels/LevelCollision';
+import { Renderer } from './render/Renderer';
+import { createGrayboxMaterial, surfaceColors } from './render/GrayboxMaterial';
+import { BoardVisual } from './player/BoardVisual';
+import { ChaseCamera } from './camera/ChaseCamera';
+import { DebugPanel } from './debug/DebugPanel';
+import { ReplayPlayer, ReplayRecorder, type ReplayData } from './debug/Replay';
+
+export interface HudState {
+  speed: number;
+  state: string;
+  device: 'keyboard' | 'gamepad';
+  replay: 'idle' | 'recording' | 'playing';
+}
+
+/**
+ * Browser runtime. React mounts it once; it never re-renders per frame (spec §4).
+ * Loop: real dt -> FixedClock -> N fixed sim ticks (input edges latched) -> interpolate
+ * previous/current snapshots -> visuals, camera, debug -> draw.
+ */
+export class Game {
+  private readonly clock = new FixedClock({ hz: physicsConfig.fixedHz, maxStepsPerFrame: physicsConfig.maxStepsPerFrame, maxFrameDelta: physicsConfig.maxFrameDelta });
+  private readonly frame = emptyFrame();
+  private prev = createSnapshot();
+  private curr = createSnapshot();
+  private readonly renderPos = new Vector3();
+  private readonly renderQuat = new Quaternion();
+  private readonly lastRenderPos = new Vector3();
+  private readonly fwd = new Vector3();
+  private raf = 0;
+  private lastT = 0;
+  private running = false;
+  private hudAcc = 0;
+  private recorder: ReplayRecorder;
+  private player: ReplayPlayer | null = null;
+  private lastReplay: ReplayData | null = null;
+  onHud?: (h: HudState) => void;
+
+  private constructor(
+    private readonly sim: Simulation,
+    private readonly renderer: Renderer,
+    private readonly visual: BoardVisual,
+    private readonly cam: ChaseCamera,
+    private readonly debug: DebugPanel,
+    private readonly gamepad: GamepadSource,
+    private readonly keyboard: KeyboardSource,
+    private readonly input: InputState,
+    private readonly disposer: Disposer,
+  ) {
+    this.recorder = new ReplayRecorder(sim.spawnId, 'p1-' + physicsConfig.fixedHz);
+  }
+
+  static async create(canvas: HTMLCanvasElement, overlay: HTMLElement, onProgress: ProgressFn): Promise<Game> {
+    const assets = new AssetRegistry(import.meta.env.BASE_URL + 'assets');
+    const [collision, glb] = await Promise.all([
+      assets.fetchJson<LevelCollisionData>('levels/lab.collision.json', onProgress),
+      assets.fetchBuffer('levels/lab.glb', onProgress),
+    ]);
+    const sim = await Simulation.create(collision, { spawnId: 'start' });
+    const renderer = new Renderer(canvas);
+    const gltf = await new GLTFLoader().parseAsync(glb, '');
+    const mats = new Map<string, ReturnType<typeof createGrayboxMaterial>>();
+    gltf.scene.traverse((o: Object3D) => {
+      if (!(o instanceof Mesh)) return;
+      const surface = (o.userData.surface as string) ?? 'concrete';
+      if (!mats.has(surface)) mats.set(surface, createGrayboxMaterial(surfaceColors[surface] ?? surfaceColors.concrete));
+      o.material = mats.get(surface)!;
+      o.receiveShadow = true;
+      o.castShadow = true;
+    });
+    renderer.scene.add(gltf.scene);
+    const visual = new BoardVisual();
+    renderer.scene.add(visual.root);
+    const cam = new ChaseCamera(renderer.camera, sim.physics.world);
+    const debug = new DebugPanel(overlay, renderer.scene);
+    const input = new InputState();
+    const disposer = new Disposer();
+    const keyboard = new KeyboardSource(input, defaultKeyBindings, disposer);
+    const gamepad = new GamepadSource(input, defaultPadButtons, gamepadConfig);
+    const game = new Game(sim, renderer, visual, cam, debug, gamepad, keyboard, input, disposer);
+    game.attach();
+    return game;
+  }
+
+  private attach(): void {
+    const d = this.disposer;
+    d.listen(window, 'resize', () => this.renderer.resize());
+    d.listen(document, 'visibilitychange', () => {
+      if (document.hidden) this.pause();
+      else this.resume();
+    });
+    d.listen(window, 'blur', () => this.input.clear());
+    this.sim.snapshot(this.curr);
+    copySnapshot(this.curr, this.prev);
+    this.lastRenderPos.copy(this.curr.position);
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.lastT = performance.now();
+    const loop = (t: number) => {
+      if (!this.running) return;
+      this.raf = requestAnimationFrame(loop);
+      this.frameStep(t);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  pause(): void {
+    this.clock.pause();
+    this.input.clear();
+  }
+
+  resume(): void {
+    this.clock.resume();
+    this.lastT = performance.now();
+  }
+
+  /** Debug helpers exposed for the panel buttons and browser tests. */
+  toggleRecord(): void {
+    if (this.recorder.recording) {
+      this.lastReplay = this.recorder.stop();
+      try { localStorage.setItem('corgi-skate:last-replay', JSON.stringify(this.lastReplay)); } catch { /* storage may be unavailable */ }
+    } else {
+      this.sim.reset(this.sim.spawnId, 'manual');
+      this.recorder.start(this.sim.spawnId);
+    }
+  }
+
+  playReplay(): void {
+    if (!this.lastReplay) return;
+    this.sim.reset(this.lastReplay.spawnId, 'manual');
+    this.player = new ReplayPlayer(this.lastReplay);
+    this.cam.snap();
+  }
+
+  get simulation(): Simulation {
+    return this.sim;
+  }
+
+  private frameStep(t: number): void {
+    const dt = Math.max(0, (t - this.lastT) / 1000);
+    this.lastT = t;
+    this.gamepad.poll(t);
+    const steps = this.clock.advance(dt);
+    for (let i = 0; i < steps; i++) {
+      copySnapshot(this.curr, this.prev);
+      const f = this.input.consumeFrame(this.frame);
+      if (wasPressed(f, 'debug')) this.debug.setVisible(!this.debug.visible);
+      if (wasPressed(f, 'reset') || wasPressed(f, 'spawnNext')) this.cam.snap();
+      if (this.player) {
+        this.player.next(f);
+        if (this.player.done) this.player = null;
+      } else this.recorder.push(f);
+      this.sim.step(f);
+      this.sim.snapshot(this.curr);
+      if (this.curr.position.distanceToSquared(this.prev.position) > 4) copySnapshot(this.curr, this.prev); // teleport (reset)
+    }
+    const a = this.clock.alpha;
+    this.renderPos.lerpVectors(this.prev.position, this.curr.position, a);
+    this.renderQuat.slerpQuaternions(this.prev.quaternion, this.curr.quaternion, a);
+    this.fwd.set(0, 0, 1).applyQuaternion(this.renderQuat);
+    const rolled = this.renderPos.clone().sub(this.lastRenderPos).dot(this.fwd);
+    this.lastRenderPos.copy(this.renderPos);
+    const b = this.sim.board;
+    this.visual.update(this.renderPos, this.renderQuat, Math.abs(rolled) < 2 ? rolled : 0, b.steer, b.crouching, dt);
+    this.cam.update(this.renderPos, this.curr.velocity, this.fwd, dt || 1 / 60);
+    this.renderer.followShadow(this.renderPos);
+    this.debug.update(this.curr, dt, steps, {
+      spawn: this.sim.spawnId,
+      replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle',
+      assist: b.assist,
+    });
+    this.renderer.render();
+    this.hudAcc += dt;
+    if (this.onHud && this.hudAcc > 0.1) {
+      this.hudAcc = 0;
+      this.onHud({ speed: this.curr.speed, state: this.curr.state, device: this.input.lastDevice, replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle' });
+    }
+  }
+
+  dispose(): void {
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    this.disposer.dispose();
+    this.keyboard.enabled = false;
+    this.debug.dispose();
+    this.renderer.dispose();
+    this.sim.dispose();
+  }
+}
