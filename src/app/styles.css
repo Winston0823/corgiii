@@ -54,6 +54,34 @@ kbd { min-width: 4.2rem; text-align: center; padding: 0.1em 0.5em; border: 2px s
 .dev-buttons { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 0.5rem; pointer-events: auto; }
 .mini { padding: 0.25em 0.7em; font-size: 0.8rem; font-weight: 800; box-shadow: 2px 2px 0 var(--ink); }
 
+.row-buttons { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.btn.alt { background: var(--cream); font-size: 1.1rem; }
+.card.controls { max-height: 82vh; overflow: auto; }
+.guide h3 { margin: 0.9rem 0 0.4rem; font-size: 1rem; }
+.keys { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
+.keys li { display: flex; gap: 0.7rem; align-items: center; font-weight: 600; font-size: 0.95rem; }
+kbd.wide { min-width: 10.5rem; font-size: 0.8rem; }
+.pause { background: rgba(48, 49, 58, 0.45); z-index: 20; }
+.menu { width: min(620px, 92vw); max-height: 88vh; overflow: auto; }
+.menu-buttons { display: grid; gap: 0.7rem; }
+.menu-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.6rem; }
+.menu-head h2 { margin: 0; }
+.chip { padding: 0.2em 0.7em; font-weight: 800; font-size: 0.9rem; box-shadow: 2px 2px 0 var(--ink); border-radius: 9px; }
+.chip.on { background: var(--mint); }
+.chip:focus-visible { outline: 3px dashed var(--blue); outline-offset: 3px; }
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
+.form { display: grid; gap: 0.7rem; }
+.field { border: 0; padding: 0; margin: 0; display: grid; gap: 0.3rem; font-weight: 700; }
+.field legend { padding: 0; margin-bottom: 0.3rem; }
+.seg { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.field.slider { grid-template-columns: 9.5rem 1fr 3rem; align-items: center; }
+.field.toggle { grid-template-columns: 1fr auto; align-items: center; }
+.field input[type='range'] { accent-color: var(--pink); }
+.field input[type='checkbox'] { width: 1.3rem; height: 1.3rem; accent-color: var(--pink); }
+.rebind .row { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; align-items: center; padding: 0.2rem 0; border-bottom: 1px dashed rgba(48, 49, 58, 0.25); font-weight: 600; font-size: 0.92rem; }
+.binds { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
+.chip.add { background: #fff; }
+
 .debug-panel { position: absolute; top: 12px; right: 12px; width: 330px; padding: 10px 12px; background: rgba(48, 49, 58, 0.88); color: #f7f1e4; border-radius: 10px; font: 12px/1.45 ui-monospace, Menlo, monospace; pointer-events: none; }
 .debug-panel div { display: flex; justify-content: space-between; gap: 8px; }
 .debug-panel b { color: var(--yellow); font-weight: 700; }

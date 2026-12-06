@@ -1,7 +1,9 @@
 import { Mesh, type Object3D, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { physicsConfig } from '../config/physics';
-import { defaultKeyBindings, defaultPadButtons, gamepadConfig } from '../config/controls';
+import { defaultPadButtons, gamepadConfig } from '../config/controls';
+import { cameraConfig } from '../config/camera';
+import type { SettingsStore, Settings } from './core/Settings';
 import { AssetRegistry, type ProgressFn } from './core/AssetRegistry';
 import { Disposer } from './core/Disposer';
 import { FixedClock } from './core/FixedClock';
@@ -41,6 +43,8 @@ export interface HudState {
   replay: 'idle' | 'recording' | 'playing';
   /** Recent banked tricks / bails, newest last (shown only briefly, spec §11). */
   feed: Array<{ id: number; text: string; kind: 'trick' | 'bail' }>;
+  paused: boolean;
+  gamepad: boolean;
 }
 
 /**
@@ -68,7 +72,15 @@ export class Game {
   private recorder: ReplayRecorder;
   private player: ReplayPlayer | null = null;
   private lastReplay: ReplayData | null = null;
+  private paused = false;
+  private prevPauseHeld = false;
+  private orbitDx = 0;
+  private orbitDy = 0;
+  private dragging = false;
+  private recenterQueued = false;
   onHud?: (h: HudState) => void;
+  /** Called when the game pauses/unpauses itself (Esc / Start / hidden tab). */
+  onPauseChange?: (paused: boolean) => void;
 
   private constructor(
     private readonly sim: Simulation,
@@ -80,18 +92,19 @@ export class Game {
     private readonly keyboard: KeyboardSource,
     private readonly input: InputState,
     private readonly disposer: Disposer,
+    private readonly settings: SettingsStore,
   ) {
     this.recorder = new ReplayRecorder(sim.spawnId, 'p1-' + physicsConfig.fixedHz);
   }
 
-  static async create(canvas: HTMLCanvasElement, overlay: HTMLElement, onProgress: ProgressFn): Promise<Game> {
+  static async create(canvas: HTMLCanvasElement, overlay: HTMLElement, settings: SettingsStore, onProgress: ProgressFn): Promise<Game> {
     const assets = new AssetRegistry(import.meta.env.BASE_URL + 'assets');
     const [collision, glb] = await Promise.all([
       assets.fetchJson<LevelCollisionData>('levels/lab.collision.json', onProgress),
       loadGlb(assets, 'levels/lab.glb', onProgress),
     ]);
     const sim = await Simulation.create(collision, { spawnId: 'start' });
-    const renderer = new Renderer(canvas);
+    const renderer = new Renderer(canvas, settings.get().quality);
     const gltf = await new GLTFLoader().parseAsync(glb, '');
     const mats = new Map<string, ReturnType<typeof createGrayboxMaterial>>();
     gltf.scene.traverse((o: Object3D) => {
@@ -109,9 +122,9 @@ export class Game {
     const debug = new DebugPanel(overlay, renderer.scene);
     const input = new InputState();
     const disposer = new Disposer();
-    const keyboard = new KeyboardSource(input, defaultKeyBindings, disposer);
-    const gamepad = new GamepadSource(input, defaultPadButtons, gamepadConfig);
-    const game = new Game(sim, renderer, visual, cam, debug, gamepad, keyboard, input, disposer);
+    const keyboard = new KeyboardSource(input, () => settings.get().keyBindings, disposer);
+    const gamepad = new GamepadSource(input, () => defaultPadButtons, () => settings.get().rightStick, gamepadConfig);
+    const game = new Game(sim, renderer, visual, cam, debug, gamepad, keyboard, input, disposer, settings);
     game.attach();
     return game;
   }
@@ -133,6 +146,25 @@ export class Game {
       else this.resume();
     });
     d.listen(window, 'blur', () => this.input.clear());
+    // Mouse orbit: drag on the canvas (spec §6). Pointer capture keeps the drag when leaving it.
+    const canvas = this.renderer.canvas;
+    d.listen(canvas, 'pointerdown', (e: Event) => {
+      const pe = e as PointerEvent;
+      this.dragging = true;
+      canvas.setPointerCapture?.(pe.pointerId);
+      canvas.focus();
+    });
+    d.listen(canvas, 'pointerup', () => (this.dragging = false));
+    d.listen(canvas, 'pointercancel', () => (this.dragging = false));
+    d.listen(canvas, 'pointermove', (e: Event) => {
+      if (!this.dragging || this.paused) return;
+      const pe = e as PointerEvent;
+      this.orbitDx += pe.movementX;
+      this.orbitDy += pe.movementY;
+    });
+    d.listen(canvas, 'contextmenu', (e: Event) => e.preventDefault());
+    d.add(this.settings.subscribe((st) => this.applySettings(st)));
+    this.applySettings(this.settings.get());
     this.sim.snapshot(this.curr);
     copySnapshot(this.curr, this.prev);
     this.lastRenderPos.copy(this.curr.position);
@@ -150,14 +182,46 @@ export class Game {
     this.raf = requestAnimationFrame(loop);
   }
 
+  /** Paused is a clock state, not a physical state mutation (spec §5.8). */
   pause(): void {
+    if (this.paused) return;
+    this.paused = true;
     this.clock.pause();
     this.input.clear();
+    this.keyboard.enabled = false;
+    this.onPauseChange?.(true);
   }
 
   resume(): void {
+    if (!this.paused) return;
+    this.paused = false;
     this.clock.resume();
+    this.input.clear();
+    this.keyboard.enabled = true;
     this.lastT = performance.now();
+    this.onPauseChange?.(false);
+  }
+
+  get isPaused(): boolean {
+    return this.paused;
+  }
+
+  /** Rebinding: hand the next key press to the settings UI. */
+  captureNextKey(fn: (code: string) => void): void {
+    this.keyboard.capture = fn;
+  }
+
+  resetRider(): void {
+    this.sim.reset(this.sim.spawnId, 'manual');
+    this.cam.snap();
+  }
+
+  private applySettings(s: Settings): void {
+    this.sim.board.assist = s.assist;
+    this.input.toggles.clear();
+    if (s.pumpMode === 'toggle') this.input.toggles.add('pump');
+    this.cam.opts = { profile: s.cameraProfile, fov: s.fov, reducedMotion: s.reducedMotion };
+    this.input.clear();
   }
 
   /** Debug helpers exposed for the panel buttons and browser tests. */
@@ -186,12 +250,17 @@ export class Game {
     const dt = Math.max(0, (t - this.lastT) / 1000);
     this.lastT = t;
     this.gamepad.poll(t);
+    // Pause toggles outside the fixed tick so it works while the clock is stopped.
+    const pauseHeld = this.input.isHeld('pause');
+    if (pauseHeld && !this.prevPauseHeld) this.paused ? this.resume() : this.pause();
+    this.prevPauseHeld = pauseHeld;
     const steps = this.clock.advance(dt);
     for (let i = 0; i < steps; i++) {
       copySnapshot(this.curr, this.prev);
       const f = this.input.consumeFrame(this.frame);
       if (wasPressed(f, 'debug')) this.debug.setVisible(!this.debug.visible);
       if (wasPressed(f, 'reset') || wasPressed(f, 'spawnNext')) this.cam.snap();
+      if (wasPressed(f, 'recenter')) this.recenterQueued = true;
       if (this.player) {
         this.player.next(f);
         if (this.player.done) this.player = null;
@@ -211,7 +280,24 @@ export class Game {
     const b = this.sim.board;
     const crouch = b.crouching ? 1 : Math.min(1, b.ollieCharge / physicsConfig.crouchChargeMax + (b.ollieCharge > 0 ? 0.4 : 0));
     this.visual.update(this.renderPos, this.renderQuat, this.deckLocal, Math.abs(rolled) < 2 ? rolled : 0, b.steer, crouch, this.curr.state, dt);
-    this.cam.update(this.renderPos, this.curr.velocity, this.fwd, dt || 1 / 60);
+    const st = this.settings.get();
+    const mouse = cameraConfig.mouseRadPerPx * st.mouseSensitivity;
+    const stick = gamepadConfig.cameraStickRate * st.stickSensitivity * (dt || 1 / 60);
+    const inv = st.invertY ? -1 : 1;
+    const sn = this.curr.supportNormal;
+    this.cam.update({
+      riderPos: this.renderPos,
+      velocity: this.curr.velocity,
+      boardFwd: this.fwd,
+      supportNormal: sn,
+      airborne: this.curr.state === 'Airborne' || this.curr.state === 'Grinding',
+      orbitYaw: this.paused ? 0 : -this.orbitDx * mouse - this.gamepad.look.x * stick,
+      orbitPitch: this.paused ? 0 : (this.orbitDy * mouse + this.gamepad.look.y * stick) * inv,
+      recenter: this.recenterQueued,
+      dt: dt || 1 / 60,
+    });
+    this.orbitDx = this.orbitDy = 0;
+    this.recenterQueued = false;
     this.renderer.followShadow(this.renderPos);
     const c = this.curr;
     this.debug.update(this.curr, dt, steps, {
@@ -227,7 +313,7 @@ export class Game {
     this.hudAcc += dt;
     if (this.onHud && this.hudAcc > 0.1) {
       this.hudAcc = 0;
-      this.onHud({ speed: this.curr.speed, state: this.curr.state, device: this.input.lastDevice, replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle', feed: this.feed });
+      this.onHud({ speed: this.curr.speed, state: this.curr.state, device: this.input.lastDevice, replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle', feed: this.feed, paused: this.paused, gamepad: this.gamepad.connected });
     }
   }
 

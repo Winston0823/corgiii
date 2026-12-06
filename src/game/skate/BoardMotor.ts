@@ -590,7 +590,18 @@ export class BoardMotor {
       const charge = Math.max(this.ollieCharge, cfg.crouchChargeMin); // quick tap still pops (accessibility)
       this.ollieCharge = 0;
       const coyote = this.state === 'Airborne' && this.sinceGrounded <= cfg.coyoteTime && !this.poppedThisSupport;
-      if ((this.grounded && !this.poppedThisSupport) || coyote) this.pop(charge);
+      if ((this.grounded && !this.poppedThisSupport) || coyote) {
+        // A held pump crouch also charges the pop (crouch time is crouch time).
+        this.pop(Math.max(charge, this.crouching ? Math.min(this.crouchTime, cfg.crouchChargeMax) : 0));
+        // Flip pressed together with the pop is queued (keyboard F+A on release, stick flicks).
+        const on = (a: 'flip' | 'left' | 'right' | 'push' | 'brake') => isHeld(frame, a) || wasPressed(frame, a);
+        if (on('flip')) {
+          if (on('left')) this.tricks.flip(1);
+          else if (on('right')) this.tricks.flip(-1);
+          else if (on('push')) this.tricks.shove(1);
+          else if (on('brake')) this.tricks.shove(-1);
+        }
+      }
       else if (this.state === 'Airborne') {
         this.jumpBuffer = cfg.jumpBufferTime;
         this.bufferedCharge = charge;
