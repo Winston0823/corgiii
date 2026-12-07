@@ -15,6 +15,20 @@ export interface LevelCollisionData {
   spawns: Array<{ id: string; position: [number, number, number]; forward: [number, number, number] }>;
   resetBelowY: number;
   rails?: RailData[];
+  /** Optional challenge courses (P6): ordered checkpoints, fall height, par times. */
+  courses?: CourseData[];
+  /** Authored skate lines (polylines) used by test bots and hints. */
+  lines?: Record<string, Array<[number, number, number]>>;
+}
+
+export interface CourseData {
+  id: string;
+  name: string;
+  checkpoints: Array<{ id: string; order: number; position: [number, number, number]; forward: [number, number, number]; radius: number }>;
+  /** Deck height below which a running rider has fallen off the course. */
+  fallY: number;
+  parTimes: { gold: number; silver: number; bronze: number };
+  marks?: { ollies: Array<[number, number, number]>; grinds: Array<[number, number, number]> };
 }
 
 export interface StaticMeshInfo {

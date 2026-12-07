@@ -111,6 +111,10 @@ export class BoardMotor {
   private readonly compatDot: number;
   private readonly notRail: (c: RAPIER.Collider) => boolean;
   private ungroundedTicks = 0;
+  /** After a drop-in the wheels ride the steep wall lightly: brief contact loss is not an air. */
+  private dropInGrace = 0;
+  /** Active drop-in arc over a lip (kinematic pivot about the coping). */
+  private dropIn: { pivot: Vector3; from: Vector3; axis: Vector3; angle: number; R: number; q0: Quaternion; q1: Quaternion; t: number; T: number; v0: number; h0: number } | null = null;
   private pushRemaining = 0;
   private pushRate = 0;
   private pushDir = 1;
@@ -232,6 +236,8 @@ export class BoardMotor {
     this.manualVel = 0;
     this.wobble = 0;
     this.grind = null;
+    this.dropIn = null;
+    this.dropInGrace = 0;
     this.railCooldown.clear();
     this.pending = [];
     this.tricks.reset();
@@ -248,6 +254,7 @@ export class BoardMotor {
     this.vel.set(v.x, v.y, v.z);
     this.updateAxes();
     this.popLockout = Math.max(0, this.popLockout - dt);
+    this.dropInGrace = Math.max(0, this.dropInGrace - dt);
     this.wobble = Math.max(0, this.wobble - dt);
     for (const [id, c] of this.railCooldown) {
       if (c - dt <= 0) this.railCooldown.delete(id);
@@ -258,6 +265,11 @@ export class BoardMotor {
 
     if (this.state === 'Grinding') {
       this.grindStep(frame, dt);
+      this.finishStep();
+      return;
+    }
+    if (this.dropIn) {
+      this.dropInStep(dt);
       this.finishStep();
       return;
     }
@@ -368,9 +380,96 @@ export class BoardMotor {
       if (prev === 'Spawn') this.setState('Airborne');
       // Two-tick hysteresis avoids flicker on seams; ground forces already need real contact.
       if ((prev === 'Grounded' || prev === 'Crouched' || prev === 'Manual' || prev === 'Recovery') && this.ungroundedTicks >= 2) {
+        if ((prev === 'Grounded' || prev === 'Crouched') && (this.dropInGrace > 0 || this.tryDropIn())) return;
         this.takeoff('contactLoss');
       }
       if (this.state === 'Airborne') this.airTime += dt;
+    }
+  }
+
+  /**
+   * Drop-in: the deck ended under a slow rider and a steep transition wall continues below the
+   * lip (pool, bowl, ramp). Instead of falling off, the board pivots about the coping onto the
+   * wall over a short arc, like leaning in. Faster riders, popped riders and plain box edges
+   * (non-transition surfaces) air off as usual.
+   */
+  /** True while the board pivots over a coping (kinematic arc). */
+  get droppingIn(): boolean {
+    return this.dropIn !== null;
+  }
+
+  private tryDropIn(): boolean {
+    const cfg = this.cfg;
+    if (this.popLockout > 0) return false;
+    if (this.lastSupportNormal.y < Math.cos(cfg.dropInDeckMaxDeg * DEG)) return false;
+    const travel = this.t4.set(this.vel.x, 0, this.vel.z);
+    const sh = travel.length();
+    if (sh < 0.2 || this.vel.length() > cfg.dropInMaxSpeed) return false;
+    travel.multiplyScalar(1 / sh);
+    // Deck height under the rider; find the wall face just below the lip, looking back.
+    const deckY = this.com.y - cfg.rideHeight * this.lastSupportNormal.y;
+    const cast = (depth: number) => {
+      const o = this.ray.origin, d = this.ray.dir;
+      o.x = this.com.x + travel.x * 0.6; o.y = deckY - depth; o.z = this.com.z + travel.z * 0.6;
+      d.x = -travel.x; d.y = 0; d.z = -travel.z;
+      return this.world.castRayAndGetNormal(this.ray, 1.0, true, undefined, this.queryGroups, undefined, this.body, this.notRail);
+    };
+    const top = cast(0.03);
+    const below = cast(0.3);
+    if (!top || !below) return false;
+    if (!surfaceProfiles[this.level.surfaceOf(below.collider.handle)]?.transition) return false;
+    const n = new Vector3(below.normal.x, below.normal.y, below.normal.z);
+    const pt = new Vector3(this.com.x + travel.x * 0.6, deckY - 0.3, this.com.z + travel.z * 0.6).addScaledVector(travel, -below.timeOfImpact);
+    this.level.smoothNormal(below.collider.handle, below.normal, pt.x, pt.y, pt.z, n);
+    if (n.y > Math.cos(cfg.dropInMinWallDeg * DEG) || n.dot(travel) < 0.5) return false;
+    const pivot = new Vector3(this.com.x + travel.x * (0.6 - top.timeOfImpact), deckY, this.com.z + travel.z * (0.6 - top.timeOfImpact));
+    const from = this.com.clone().sub(pivot);
+    const R = Math.max(0.05, from.length());
+    from.multiplyScalar(1 / R);
+    const angle = from.angleTo(n);
+    const axis = new Vector3().crossVectors(from, n).normalize();
+    const down = Y.clone().negate().addScaledVector(n, n.y).normalize();
+    const fakie = this.fwd.dot(travel) < 0;
+    const f1 = fakie ? down.clone().negate() : down;
+    const q1 = new Quaternion();
+    basisToQuat(new Vector3().crossVectors(n, f1), n, f1, q1);
+    const v0 = Math.max(this.vel.length(), 0.5);
+    this.dropIn = { pivot, from, axis, angle, R, q0: this.q.clone(), q1, t: 0, T: Math.max(0.08, (R * angle) / v0), v0, h0: this.com.y };
+    this.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+    this.ungroundedTicks = 0;
+    this.events.emit('DropIn', { tick: this.tick, speed: v0 });
+    return true;
+  }
+
+  private dropInStep(dt: number): void {
+    const d = this.dropIn!;
+    d.t += dt;
+    const a = Math.min(1, d.t / d.T);
+    const dir = this.t1.copy(d.from).applyAxisAngle(d.axis, d.angle * a);
+    const target = this.t2.copy(d.pivot).addScaledVector(dir, d.R);
+    this.q.copy(d.q0).slerp(d.q1, a);
+    this.updateAxes();
+    this.supportNormal.copy(dir); // the support rotates over the coping with the board
+    // Energy: speed from the height lost so far (no work added).
+    const speed = Math.sqrt(Math.max(0, d.v0 * d.v0 + 2 * this.cfg.gravity * (d.h0 - target.y)));
+    const tangent = this.t3.crossVectors(d.axis, dir).normalize();
+    this.vel.copy(tangent).multiplyScalar(speed);
+    this.body.setNextKinematicTranslation({ x: target.x, y: target.y, z: target.z });
+    this.load = this.cfg.mass * this.cfg.gravity;
+    if (a >= 1) {
+      // Hand back to the dynamic motor on the wall, moving down it.
+      const down = this.t4.copy(Y).negate().addScaledVector(this.up, this.up.y).normalize();
+      this.vel.copy(down).multiplyScalar(speed);
+      this.dropIn = null;
+      this.lastSupportNormal.copy(this.up);
+      this.supportNormal.copy(this.up);
+      this.dropInGrace = this.cfg.dropInGrace;
+      this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+      this.body.setTranslation({ x: target.x, y: target.y, z: target.z }, true);
+      this.body.setLinvel({ x: this.vel.x, y: this.vel.y, z: this.vel.z }, true);
+      this.vEst.copy(this.vel);
+      this.prevNormalValid = false;
+      this.hasPrevCom = false;
     }
   }
 

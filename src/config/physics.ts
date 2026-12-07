@@ -120,6 +120,13 @@ export const physicsConfig = {
   grindRecaptureCooldown: 0.4,
   grindDeckClearance: 0.2, // COM height above the rail top while grinding
 
+  // Drop-in (spec §5.4: deliberate, not a teleport). Rolling slowly off a flat deck onto a steep
+  // transition wall pivots the board over the coping along a short arc (energy conserved).
+  dropInMaxSpeed: 4.5, // m/s; faster than this you air off the lip instead
+  dropInMinWallDeg: 50, // wall below the lip must be at least this steep
+  dropInDeckMaxDeg: 20, // ...and the rider must come from (near) flat deck
+  dropInGrace: 0.3, // s: wheels stay on a vertical extension without counting as air
+
   // Manual (spec §5.7)
   manualPitchDeg: 11,
   manualMinSpeed: 1.0,
@@ -141,10 +148,17 @@ export const assistPresets = {
 } as const;
 
 /** Surface profiles vary smoothly (spec §5.3). Multipliers on rolling resistance and grip. */
-export const surfaceProfiles: Record<string, { roll: number; grip: number }> = {
+export const surfaceProfiles: Record<string, { roll: number; grip: number; transition?: boolean }> = {
   concrete: { roll: 1.0, grip: 1.0 },
-  painted: { roll: 0.9, grip: 0.95 },
+  painted: { roll: 0.9, grip: 0.95, transition: true },
   wood: { roll: 0.85, grip: 0.95 },
   metal: { roll: 0.7, grip: 0.8 },
   grass: { roll: 8.0, grip: 1.1 },
+  // Park (P6) surfaces.
+  deckTile: { roll: 1.0, grip: 1.0 },
+  stone: { roll: 1.1, grip: 1.0 },
+  poolPaint: { roll: 0.9, grip: 0.95, transition: true },
+  pinkPaint: { roll: 0.9, grip: 0.95, transition: true },
+  bark: { roll: 1.0, grip: 1.0 },
+  hedge: { roll: 8.0, grip: 1.1 },
 };

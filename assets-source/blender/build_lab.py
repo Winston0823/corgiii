@@ -137,6 +137,10 @@ class Builder:
                     pass  # duplicate face
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            # recalc only guarantees consistency; on an open surface (pool, ground, ramp) it can
+            # pick the wrong side. Open surfaces are ridden from above: net normal must point up.
+            if any(e.is_boundary for e in bm.edges) and sum(f.normal.z * f.calc_area() for f in bm.faces) < 0:
+                bmesh.ops.reverse_faces(bm, faces=bm.faces)
             bm.to_mesh(me)
             bm.free()
             ob = bpy.data.objects.new(prefix + name, me)

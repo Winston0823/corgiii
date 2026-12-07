@@ -7,3 +7,5 @@ playwright-report
 .claude
 dist-play
 assets-source/tripo/*.webp
+__pycache__/
+*.blend1

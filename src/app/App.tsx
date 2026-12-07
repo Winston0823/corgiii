@@ -152,6 +152,17 @@ function GameHost(props: {
               <span>km/h</span>
             </div>
           )}
+          {hud.course && hud.course.state !== 'idle' && (
+            <div className={`sticker course-timer ${hud.course.state}`} aria-live="off">
+              <span className="label">{hud.course.name}</span>
+              <b className="mono">{hud.course.time.toFixed(2)}</b>
+              <span className="label">
+                {hud.course.state === 'running'
+                  ? `checkpoint ${Math.max(0, hud.course.next - 1)}/${hud.course.total - 1}`
+                  : `${hud.course.medal ?? 'finished'}${hud.course.best !== null ? ` · best ${hud.course.best.toFixed(2)}` : ''}`}
+              </span>
+            </div>
+          )}
           <div className="feed" aria-live="polite">
             {hud.feed.map((f) => (
               <div key={f.id} className={`sticker stamp ${f.kind}`}>{f.text}</div>

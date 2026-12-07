@@ -1,4 +1,4 @@
-import { Mesh, type Object3D, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { physicsConfig } from '../config/physics';
 import { defaultPadButtons, gamepadConfig } from '../config/controls';
@@ -14,12 +14,11 @@ import { GamepadSource } from './input/GamepadSource';
 import { emptyFrame, wasPressed } from './input/actions';
 import type { LevelCollisionData } from './levels/LevelCollision';
 import { Renderer } from './render/Renderer';
-import { createGrayboxMaterial, surfaceColors } from './render/GrayboxMaterial';
+import { applyLevelMaterials, loadLevelTextures, type LevelTextures } from './render/levelMaterials';
+import { localBestTimes, type CourseHud } from './levels/CourseTracker';
 import { BoardVisual, painterlyFactory, standardFactory } from './player/BoardVisual';
 import { CorgiAvatar } from './player/CorgiAvatar';
-import { createPainterlyMaterial, painterlyPresets, type PainterlyPreset } from './render/painterly/PainterlyMaterial';
 import { loadPainterlyTextures, setupPainterlyEnvironment } from './render/painterly/Environment';
-import type { Material } from 'three';
 import { ChaseCamera } from './camera/ChaseCamera';
 import { DebugPanel } from './debug/DebugPanel';
 import { ReplayPlayer, ReplayRecorder, type ReplayData } from './debug/Replay';
@@ -46,9 +45,11 @@ export interface HudState {
   device: 'keyboard' | 'gamepad';
   replay: 'idle' | 'recording' | 'playing';
   /** Recent banked tricks / bails, newest last (shown only briefly, spec §11). */
-  feed: Array<{ id: number; text: string; kind: 'trick' | 'bail' }>;
+  feed: Array<{ id: number; text: string; kind: 'trick' | 'bail' | 'course' }>;
   paused: boolean;
   gamepad: boolean;
+  /** Present on levels with a challenge course. */
+  course: CourseHud | null;
 }
 
 /**
@@ -104,38 +105,28 @@ export class Game {
 
   static async create(canvas: HTMLCanvasElement, overlay: HTMLElement, settings: SettingsStore, onProgress: ProgressFn): Promise<Game> {
     const assets = new AssetRegistry(import.meta.env.BASE_URL + 'assets');
+    const level = settings.get().level;
     const [collision, glb, corgiGlb, boardGlb] = await Promise.all([
-      assets.fetchJson<LevelCollisionData>('levels/lab.collision.json', onProgress),
-      loadGlb(assets, 'levels/lab.glb', onProgress),
+      assets.fetchJson<LevelCollisionData>(`levels/${level}.collision.json`, onProgress),
+      loadGlb(assets, `levels/${level}.glb`, onProgress),
       loadGlb(assets, 'characters/corgi.glb', onProgress).catch((e) => (console.warn('corgi.glb', e), null)),
       loadGlb(assets, 'characters/board.glb', onProgress).catch((e) => (console.warn('board.glb', e), null)),
     ]);
-    const sim = await Simulation.create(collision, { spawnId: 'start' });
+    let storage: Storage | null = null;
+    try { storage = window.localStorage; } catch { /* blocked */ }
+    const sim = await Simulation.create(collision, { spawnId: collision.spawns[0].id, bestTimes: localBestTimes(storage) });
     const renderer = new Renderer(canvas, settings.get().quality);
     const painterly = settings.get().look === 'painterly';
+    let levelTex: LevelTextures | null = null;
     if (painterly) {
-      const textures = await loadPainterlyTextures(import.meta.env.BASE_URL + 'assets/', renderer.renderer);
+      const base = import.meta.env.BASE_URL + 'assets/';
+      const [textures, extra] = await Promise.all([loadPainterlyTextures(base, renderer.renderer), loadLevelTextures(base).catch(() => null)]);
       const env = setupPainterlyEnvironment(renderer.scene, renderer.renderer, textures);
       renderer.useLights(env.sun, env.fill);
+      levelTex = { leaf: textures.leaf, banner: extra?.banner, decal: extra?.decal };
     }
     const gltf = await new GLTFLoader().parseAsync(glb, '');
-    const mats = new Map<string, Material>();
-    // Lab surfaces -> painterly presets (world-space brush for static scenery).
-    const surfacePreset: Record<string, PainterlyPreset> = { concrete: 'stoneFlat', painted: 'paintedConcrete', wood: 'wood', metal: 'metal', grass: 'grass' };
-    // Park palette after the hero concept: pale cool concrete, lavender/pink skate surfaces.
-    const surfaceColor: Record<string, string> = { concrete: '#e8e2ea', painted: '#c4b0e6', wood: '#e3b3c8', metal: '#b9c0cc', grass: '#a5c98a' };
-    gltf.scene.traverse((o: Object3D) => {
-      if (!(o instanceof Mesh)) return;
-      const surface = (o.userData.surface as string) ?? 'concrete';
-      if (!mats.has(surface)) {
-        mats.set(surface, painterly
-          ? createPainterlyMaterial({ ...painterlyPresets[surfacePreset[surface] ?? 'stoneFlat'], color: surfaceColor[surface] ?? surfaceColor.concrete })
-          : createGrayboxMaterial(surfaceColors[surface] ?? surfaceColors.concrete));
-      }
-      o.material = mats.get(surface)!;
-      o.receiveShadow = true;
-      o.castShadow = true;
-    });
+    applyLevelMaterials(gltf.scene, painterly, levelTex);
     renderer.scene.add(gltf.scene);
     const visual = new BoardVisual(painterly ? painterlyFactory : standardFactory);
     let avatar: CorgiAvatar | null = null;
@@ -165,13 +156,23 @@ export class Game {
   private attach(): void {
     const d = this.disposer;
     const ev = this.sim.events;
-    const push = (text: string, kind: 'trick' | 'bail') => {
+    const push = (text: string, kind: 'trick' | 'bail' | 'course') => {
       this.feed = [...this.feed, { id: ++this.feedId, text, kind }].slice(-4);
       const id = this.feedId;
       setTimeout(() => (this.feed = this.feed.filter((f) => f.id !== id)), 2600);
     };
     d.add(ev.on('TrickDetected', (e) => push(e.grindTime ? `${e.name} ${e.grindTime.toFixed(1)}s` : e.name, 'trick')));
     d.add(ev.on('Bail', () => push('bail!', 'bail')));
+    const course = this.sim.course;
+    if (course) {
+      d.add(ev.on('CourseStart', () => push(`${course.course.name}: go!`, 'course')));
+      d.add(ev.on('Checkpoint', (e) => { if (course.next > 1 && course.next < course.course.checkpoints.length) push(`checkpoint ${course.next - 1}/${course.course.checkpoints.length - 2}`, 'course'); void e; }));
+      d.add(ev.on('CourseRespawn', () => push('back to the checkpoint', 'bail')));
+      d.add(ev.on('CourseFinish', (e) => {
+        push(`${e.time.toFixed(2)} s${e.medal ? ` · ${e.medal}` : ''}${e.newBest ? ' · new best!' : ''}`, 'course');
+        this.avatar?.trick(true);
+      }));
+    }
     d.add(ev.on('Takeoff', (e) => e.reason === 'pop' && this.visual.pop()));
     d.add(ev.on('Push', () => this.avatar?.push()));
     d.add(ev.on('Land', (e) => this.avatar?.land(e.quality)));
@@ -256,8 +257,12 @@ export class Game {
     this.sim.board.assist = s.assist;
     this.input.toggles.clear();
     if (s.pumpMode === 'toggle') this.input.toggles.add('pump');
-    this.cam.opts = { profile: s.cameraProfile, fov: s.fov, reducedMotion: s.reducedMotion };
+    this.applyCamera(s);
     this.input.clear();
+  }
+
+  private applyCamera(s: Settings): void {
+    this.cam.opts = { profile: this.courseRunning ? 'platforming' : s.cameraProfile, fov: s.fov, reducedMotion: s.reducedMotion };
   }
 
   /** Debug helpers exposed for the panel buttons and browser tests. */
@@ -276,6 +281,23 @@ export class Game {
     this.sim.reset(this.lastReplay.spawnId, 'manual');
     this.player = new ReplayPlayer(this.lastReplay);
     this.cam.snap();
+  }
+
+  private courseRunning = false;
+
+  /** Pause-menu shortcuts. */
+  goToCourse(): void {
+    this.sim.goToCourse();
+    this.cam.snap();
+  }
+
+  nextSpawn(): void {
+    this.sim.nextSpawn();
+    this.cam.snap();
+  }
+
+  get hasCourse(): boolean {
+    return this.sim.course !== null;
   }
 
   get simulation(): Simulation {
@@ -304,6 +326,12 @@ export class Game {
       this.sim.step(f);
       this.sim.snapshot(this.curr);
       if (this.curr.position.distanceToSquared(this.prev.position) > 4) copySnapshot(this.curr, this.prev); // teleport (reset)
+    }
+    // Course runs use the wider platforming camera (spec §6), then hand back to the setting.
+    const running = this.sim.course?.state === 'running';
+    if (running !== this.courseRunning) {
+      this.courseRunning = running; // no input.clear(): held keys must survive the switch
+      this.applyCamera(this.settings.get());
     }
     const a = this.clock.alpha;
     this.renderPos.lerpVectors(this.prev.position, this.curr.position, a);
@@ -358,7 +386,7 @@ export class Game {
     this.hudAcc += dt;
     if (this.onHud && this.hudAcc > 0.1) {
       this.hudAcc = 0;
-      this.onHud({ speed: this.curr.speed, state: this.curr.state, device: this.input.lastDevice, replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle', feed: this.feed, paused: this.paused, gamepad: this.gamepad.connected });
+      this.onHud({ speed: this.curr.speed, state: this.curr.state, device: this.input.lastDevice, replay: this.player ? 'playing' : this.recorder.recording ? 'recording' : 'idle', feed: this.feed, paused: this.paused, gamepad: this.gamepad.connected, course: this.sim.course?.hud() ?? null });
     }
   }
 

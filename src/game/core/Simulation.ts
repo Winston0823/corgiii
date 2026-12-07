@@ -7,6 +7,12 @@ import { LevelCollision, type LevelCollisionData } from '../levels/LevelCollisio
 import { BoardMotor } from '../skate/BoardMotor';
 import { type ActionFrame, wasPressed } from '../input/actions';
 import type { SkateStateName } from '../skate/SkateState';
+import { CourseTracker, type BestTimeStore } from '../levels/CourseTracker';
+
+const memoryBest = (): BestTimeStore => {
+  const m = new Map<string, number>();
+  return { get: (id) => m.get(id) ?? null, set: (id, t) => void m.set(id, t) };
+};
 
 /** Immutable-by-convention state published once per tick for the renderer (spec §4). */
 export interface SimSnapshot {
@@ -90,30 +96,53 @@ export class Simulation {
   readonly dt: number;
   tick = 0;
   spawnId: string;
+  /** Optional challenge course of this level (first one), tracked on sim ticks. */
+  readonly course: CourseTracker | null;
 
-  private constructor(data: LevelCollisionData, readonly cfg: PhysicsConfig, spawnId: string) {
+  private constructor(data: LevelCollisionData, readonly cfg: PhysicsConfig, spawnId: string, best: BestTimeStore) {
     this.dt = 1 / cfg.fixedHz;
     this.physics = new PhysicsWorld(cfg.gravity, this.dt);
     this.level = new LevelCollision(this.physics.world, data);
     this.physics.world.step(); // build scene-query structures so the first tick sees the level
     this.board = new BoardMotor(this.physics.world, this.level, this.events, cfg);
     this.spawnId = spawnId;
+    this.course = data.courses?.length ? new CourseTracker(data.courses[0], this.events, best, cfg.rideHeight) : null;
     this.reset(spawnId, 'spawn');
   }
 
-  static async create(data: LevelCollisionData, opts: { cfg?: PhysicsConfig; spawnId?: string } = {}): Promise<Simulation> {
+  static async create(data: LevelCollisionData, opts: { cfg?: PhysicsConfig; spawnId?: string; bestTimes?: BestTimeStore } = {}): Promise<Simulation> {
     await initRapier();
-    return new Simulation(data, opts.cfg ?? physicsConfig, opts.spawnId ?? 'start');
+    return new Simulation(data, opts.cfg ?? physicsConfig, opts.spawnId ?? data.spawns[0]?.id ?? 'start', opts.bestTimes ?? memoryBest());
   }
 
   reset(spawnId = this.spawnId, reason: 'manual' | 'outOfBounds' | 'spawn' = 'manual'): void {
+    // Mid-course, a reset (or falling out of the world) goes back to the last checkpoint.
+    if (reason !== 'spawn' && this.course?.state === 'running') {
+      this.respawnOnCourse();
+      return;
+    }
     const s = this.level.spawn(spawnId);
     this.spawnId = s.id;
     this.board.place(new Vector3(...s.position), new Vector3(0, 1, 0), new Vector3(...s.forward));
     this.events.emit('Reset', { tick: this.tick, spawnId: s.id, reason });
   }
 
+  private respawnOnCourse(): void {
+    const r = this.course!.respawnPoint;
+    this.board.place(r.position.clone(), new Vector3(0, 1, 0), r.forward.clone());
+    this.events.emit('Reset', { tick: this.tick, spawnId: r.id, reason: 'manual' });
+  }
+
+  /** Teleport to the course start (menu "go to course"); the run starts on arrival. */
+  goToCourse(): void {
+    if (!this.course) return;
+    this.course.abandon();
+    const sp = this.level.data.spawns.find((s) => s.id === 'course_start');
+    if (sp) this.reset(sp.id, 'manual');
+  }
+
   nextSpawn(): void {
+    this.course?.abandon();
     const list = this.level.data.spawns;
     const i = list.findIndex((s) => s.id === this.spawnId);
     this.reset(list[(i + 1) % list.length].id, 'manual');
@@ -126,6 +155,7 @@ export class Simulation {
     this.physics.step();
     this.board.postStep(this.dt);
     this.tick++;
+    if (this.course && this.board.state !== 'Spawn' && this.course.step(this.board.com, this.dt, this.tick)) this.respawnOnCourse();
     if (this.board.com.y < this.level.data.resetBelowY) this.reset(this.spawnId, 'outOfBounds');
   }
 

@@ -20,6 +20,8 @@ export interface Settings {
   quality: GraphicsQuality;
   /** Painterly look (default) or the metre-grid graybox for physics testing. */
   look: 'painterly' | 'graybox';
+  /** Which level to load: the Blossom Gardens park (default) or the physics lab. */
+  level: 'park' | 'lab';
   showSpeed: boolean;
 }
 
@@ -40,6 +42,7 @@ export function defaultSettings(prefersReducedMotion = false): Settings {
     reducedMotion: prefersReducedMotion,
     quality: 'medium',
     look: 'painterly',
+    level: 'park',
     showSpeed: true,
   };
 }
@@ -82,6 +85,7 @@ export function migrateSettings(raw: unknown, prefersReducedMotion = false): Set
     reducedMotion: typeof r.reducedMotion === 'boolean' ? r.reducedMotion : d.reducedMotion,
     quality: oneOf(r.quality, ['low', 'medium', 'high'] as const, d.quality),
     look: oneOf(r.look, ['painterly', 'graybox'] as const, d.look),
+    level: oneOf(r.level, ['park', 'lab'] as const, d.level),
     showSpeed: typeof r.showSpeed === 'boolean' ? r.showSpeed : d.showSpeed,
   };
 }

@@ -100,6 +100,11 @@ kbd.wide { min-width: 10.5rem; font-size: 0.8rem; }
 .stamp { padding: 0.15em 0.8em; font-weight: 900; font-size: 1.25rem; text-transform: lowercase; animation: stamp 0.18s ease-out; }
 .stamp.trick { background: var(--yellow); transform: rotate(-2deg); }
 .stamp.bail { background: var(--red); color: var(--cream); transform: rotate(2deg); }
+.stamp.course { background: var(--pink, #f0a3c3); transform: rotate(-1deg); }
+.course-timer { position: absolute; top: 16px; left: 50%; transform: translateX(-50%) rotate(-1.5deg); padding: 0.3em 1em; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.course-timer b { font-size: 2rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.course-timer .label { font-size: 0.8rem; font-weight: 800; text-transform: lowercase; }
+.course-timer.finished { background: var(--yellow); }
 @keyframes stamp { from { transform: scale(1.35) rotate(-6deg); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
