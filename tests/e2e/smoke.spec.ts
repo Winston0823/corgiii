@@ -18,7 +18,9 @@ test('landing -> play -> lab loads, skating responds to keyboard, no console err
   const tick0 = await page.evaluate(() => (window as any).__corgi.simulation.tick);
   await page.locator('canvas').focus();
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(2500);
+  // Wait on simulation time, not wall time: software WebGL is slow and the fixed-step clock
+  // caps catch-up (spec §4), so 2.5 s of wall time is not 2.5 s of simulation.
+  await page.waitForFunction((t0) => (window as any).__corgi.simulation.tick > t0 + 150, tick0, { timeout: 60_000 });
   await page.keyboard.up('KeyW');
   const s = await page.evaluate(() => {
     const sim = (window as any).__corgi.simulation;

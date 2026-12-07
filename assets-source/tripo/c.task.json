@@ -1,0 +1,39 @@
+{
+ "task_id": "334b509c-3505-476d-9032-e6761c30feca",
+ "type": "text_to_model",
+ "status": "success",
+ "input": {
+  "prompt": "cute stylized chubby Pembroke Welsh corgi game character, standing calmly on all four short straight legs, legs slightly apart and clearly separated, head facing straight forward, mouth closed, big upright pointed fluffy ears, round fluffy cheeks, golden tan and warm orange fur on the back, head and ears, white cream chest ruff, belly, muzzle, paws and a white blaze stripe between the eyes, big friendly dark eyes, black nose, fluffy rump, docked tail, soft hand-painted fur clumps, appealing animated-movie style, clean silhouette",
+  "negative_prompt": "skateboard, clothes, accessories, harness, collar, base, pedestal, ground plane, open mouth, tongue, sitting, lying, jumping, multiple animals, long tail, realistic photo",
+  "model_version": "v2.5-20250123",
+  "texture": true,
+  "pbr": false,
+  "texture_quality": "detailed",
+  "texture_alignment": "geometry",
+  "export_uv": true,
+  "face_limit": 30000,
+  "geometry_quality": "standard"
+ },
+ "output": {
+  "model": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/334b509c-3505-476d-9032-e6761c30feca/tripo_model_334b509c-3505-476d-9032-e6761c30feca.glb?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzM0YjUwOWMtMzUwNS00NzZkLTkwMzItZTY3NjFjMzBmZWNhL3RyaXBvX21vZGVsXzMzNGI1MDljLTM1MDUtNDc2ZC05MDMyLWU2NzYxYzMwZmVjYS5nbGIiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=cFuvlNQvBHq9gi3e267wUbvllEcrOjgLI1GBaNNR-rRmZV-WsbX1wCZAvgPtw3Bf99odxFMEYRqD2YBxL4bwNFVghw0WBbUNQ9QBxysg7hr5tc7-NbFz4NlJefsax0fL582rwnNd~dsw-PTwLMfGye07chDbabh1RiHtSjzY085zKXQopS6D8FewAlz27cXZ~7izmBo9nAK-M37Cm5JsOFGsdcTsXkA1vol23F3l6PVc-TZo8WVefHbeGLhe2~f7ZUwt9nMEahEFBLRLf1weqAR0hZWyM7kuvsMLICnuIAgFF9YlWLTU5PkXQp8IIyOdVoX0ohqzJMa4Faq3YB-BrA__",
+  "generated_image": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/334b509c-3505-476d-9032-e6761c30feca/text2image_334b509c-3505-476d-9032-e6761c30feca.jpeg?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzM0YjUwOWMtMzUwNS00NzZkLTkwMzItZTY3NjFjMzBmZWNhL3RleHQyaW1hZ2VfMzM0YjUwOWMtMzUwNS00NzZkLTkwMzItZTY3NjFjMzBmZWNhLmpwZWciLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=V2sUHHzeTwGZ-sk-aNVjlqrwBGNOSpfi9U61z07mwNRbTRFwa99AoZW01oKhF3HXol6JlPlBvGiRjhENtfhbiISrnHAP3pYCp7av~pOm3hCPd2E0o5UrRhZc5bMTcOomqtvjNZEmLDEplkp6RT7VhfdUaAk5zhe7Ie5VEcoHlnbcafb36I4LGu2KrMpBsozPRj4taUjR3QK8kB-7e5Zu6v3hkZDMG84bmpoQETqSzktDQX20mdRWrjDGT3LoN14VisdwjzvrD-vcUsM6WYruqYbOvf38h22GklTQnYLbXYZBDTU7c3TVbExpQchlm25YCfyQDZH5HNJOlh~YrKzaTQ__",
+  "rendered_image": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/334b509c-3505-476d-9032-e6761c30feca/legacy_mesh.webp?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzM0YjUwOWMtMzUwNS00NzZkLTkwMzItZTY3NjFjMzBmZWNhL2xlZ2FjeV9tZXNoLndlYnAiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=lYVmFhOd808M~1wuaigpE5LPOHNTPf-HoAJ9v~6IIF~zwE5U-FJwtg3aZage0KWlxQJJ~6WpSbp9Vdm0UVuS~7JRG-RrT0nERukJszBfGOppnCFo3gye5uRINxqEe~kcH5si2NUFcaUGOcKPddthJxNo5w1afJUezkrSFMay906S0v0vneUuDPnWytNokL~lUkIGS41q~MqqMOEU~5-EiyNKaAWdvvNm2P3sCdWuFNckzirUu5zagAkW9SHZG1bQXCeYjEPsj6G6Iqwhb16j-bg3R9xllFV4pAj3tB~HRJS8OlOM61EJJzw-JSkrl8V1qLVp6rKp5rT6qFSEijE0gA__"
+ },
+ "progress": 100,
+ "create_time": 1796601212,
+ "consumed_credit": 30,
+ "prompt": "cute stylized chubby Pembroke Welsh corgi game character, standing calmly on all four short straight legs, legs slightly apart and clearly separated, head facing straight forward, mouth closed, big upright pointed fluffy ears, round fluffy cheeks, golden tan and warm orange fur on the back, head and ears, white cream chest ruff, belly, muzzle, paws and a white blaze stripe between the eyes, big friendly dark eyes, black nose, fluffy rump, docked tail, soft hand-painted fur clumps, appealing animated-movie style, clean silhouette",
+ "thumbnail": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/334b509c-3505-476d-9032-e6761c30feca/legacy_mesh.webp?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzM0YjUwOWMtMzUwNS00NzZkLTkwMzItZTY3NjFjMzBmZWNhL2xlZ2FjeV9tZXNoLndlYnAiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=lYVmFhOd808M~1wuaigpE5LPOHNTPf-HoAJ9v~6IIF~zwE5U-FJwtg3aZage0KWlxQJJ~6WpSbp9Vdm0UVuS~7JRG-RrT0nERukJszBfGOppnCFo3gye5uRINxqEe~kcH5si2NUFcaUGOcKPddthJxNo5w1afJUezkrSFMay906S0v0vneUuDPnWytNokL~lUkIGS41q~MqqMOEU~5-EiyNKaAWdvvNm2P3sCdWuFNckzirUu5zagAkW9SHZG1bQXCeYjEPsj6G6Iqwhb16j-bg3R9xllFV4pAj3tB~HRJS8OlOM61EJJzw-JSkrl8V1qLVp6rKp5rT6qFSEijE0gA__",
+ "queuing_num": -1,
+ "running_left_time": -1,
+ "result": {
+  "model": {
+   "type": "glb",
+   "url": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/334b509c-3505-476d-9032-e6761c30feca/tripo_model_334b509c-3505-476d-9032-e6761c30feca.glb?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzM0YjUwOWMtMzUwNS00NzZkLTkwMzItZTY3NjFjMzBmZWNhL3RyaXBvX21vZGVsXzMzNGI1MDljLTM1MDUtNDc2ZC05MDMyLWU2NzYxYzMwZmVjYS5nbGIiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=cFuvlNQvBHq9gi3e267wUbvllEcrOjgLI1GBaNNR-rRmZV-WsbX1wCZAvgPtw3Bf99odxFMEYRqD2YBxL4bwNFVghw0WBbUNQ9QBxysg7hr5tc7-NbFz4NlJefsax0fL582rwnNd~dsw-PTwLMfGye07chDbabh1RiHtSjzY085zKXQopS6D8FewAlz27cXZ~7izmBo9nAK-M37Cm5JsOFGsdcTsXkA1vol23F3l6PVc-TZo8WVefHbeGLhe2~f7ZUwt9nMEahEFBLRLf1weqAR0hZWyM7kuvsMLICnuIAgFF9YlWLTU5PkXQp8IIyOdVoX0ohqzJMa4Faq3YB-BrA__"
+  },
+  "rendered_image": {
+   "type": "webp",
+   "url": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/334b509c-3505-476d-9032-e6761c30feca/legacy_mesh.webp?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzM0YjUwOWMtMzUwNS00NzZkLTkwMzItZTY3NjFjMzBmZWNhL2xlZ2FjeV9tZXNoLndlYnAiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=lYVmFhOd808M~1wuaigpE5LPOHNTPf-HoAJ9v~6IIF~zwE5U-FJwtg3aZage0KWlxQJJ~6WpSbp9Vdm0UVuS~7JRG-RrT0nERukJszBfGOppnCFo3gye5uRINxqEe~kcH5si2NUFcaUGOcKPddthJxNo5w1afJUezkrSFMay906S0v0vneUuDPnWytNokL~lUkIGS41q~MqqMOEU~5-EiyNKaAWdvvNm2P3sCdWuFNckzirUu5zagAkW9SHZG1bQXCeYjEPsj6G6Iqwhb16j-bg3R9xllFV4pAj3tB~HRJS8OlOM61EJJzw-JSkrl8V1qLVp6rKp5rT6qFSEijE0gA__"
+  }
+ }
+}

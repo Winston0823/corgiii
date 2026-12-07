@@ -94,3 +94,17 @@ Ollie/air/landing/bail/grind/manual (P2), camera fixtures and orbit (P3), UI siz
 
 ## Not tested
 Real keyboard/gamepad by a human; real GPU performance; gamepad hardware (logic is unit-tested); WebGL context loss.
+
+
+---
+
+# P5 results
+
+| Check | Result |
+|---|---|
+| `npm test` | **13 files, 71/71 passed** (adds character asset fixture: bones, clips, no authoring bones exported, metres/Y-up/standing on y=0, paw stance ±0.18 m, JPEG ≤ 2 k textures, ≤ 30 k tris, board sockets = corgi paws to 1 mm, deck 0.80 × 0.23 m) |
+| `npm run e2e` | **6/6 passed** (smoke now waits on simulation ticks: software WebGL with the skinned corgi runs ~4–5 FPS and the clock correctly caps catch-up) |
+| Blender build | 0 unweighted vertices of 17,377; IK rest twist < 1.01° on all legs; 17 clips + blink/pant baked |
+| Visual checks (Cycles renders in `docs/screenshots/p5-*`) | stance on board, all clip key poses, open-mouth grin with tongue, wink/paw wave, tumble with eyes closed |
+
+Not yet verified: on a real GPU (frame time with the skinned corgi), paw contact on steep ramps (no runtime IK), LODs.

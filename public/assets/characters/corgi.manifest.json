@@ -1,0 +1,96 @@
+{
+ "source": "Tripo text-to-3D task ae394fa0 (variant a) + Blender rig/accessories/clips",
+ "units": "metres, Y-up, +Z forward (runtime); origin = between the paws on the standing plane",
+ "scale_from_tripo": 0.7854,
+ "height": 0.7146,
+ "triangles": 29429,
+ "bones": [
+  "pelvis",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "jaw",
+  "tongue",
+  "ear_L",
+  "eyelid_L",
+  "ear_R",
+  "eyelid_R",
+  "front_upper_L",
+  "front_lower_L",
+  "front_paw_L",
+  "front_upper_R",
+  "front_lower_R",
+  "front_paw_R",
+  "scarf_1",
+  "scarf_2",
+  "scarf_3",
+  "rear_upper_L",
+  "rear_lower_L",
+  "rear_paw_L",
+  "rear_upper_R",
+  "rear_lower_R",
+  "rear_paw_R",
+  "tail_1",
+  "tail_2"
+ ],
+ "clips": [
+  "idle",
+  "crouch",
+  "extend",
+  "push",
+  "carve_L",
+  "carve_R",
+  "ollie_prep",
+  "ollie_air",
+  "land",
+  "flip_tuck",
+  "spin_lean",
+  "grind",
+  "manual",
+  "wobble",
+  "tumble",
+  "recovery",
+  "celebrate",
+  "blink",
+  "pant"
+ ],
+ "fps": 30,
+ "paw_contacts": {
+  "RR": [
+   -0.1004,
+   0.012,
+   -0.1751
+  ],
+  "RL": [
+   0.1013,
+   0.0117,
+   -0.1849
+  ],
+  "FL": [
+   0.0977,
+   0.0117,
+   0.1795
+  ],
+  "FR": [
+   -0.0986,
+   0.0115,
+   0.1805
+  ]
+ },
+ "accessories": [
+  "goggle_ring_L",
+  "goggle_lens_L",
+  "goggle_ring_R",
+  "goggle_lens_R",
+  "goggle_bridge",
+  "goggle_strap",
+  "tongue",
+  "eyelid_L",
+  "eyelid_R",
+  "scarf_ring",
+  "scarf_tail",
+  "satchel"
+ ],
+ "unweighted_vertices": 0
+}

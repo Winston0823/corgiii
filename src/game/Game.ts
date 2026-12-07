@@ -16,6 +16,7 @@ import type { LevelCollisionData } from './levels/LevelCollision';
 import { Renderer } from './render/Renderer';
 import { createGrayboxMaterial, surfaceColors } from './render/GrayboxMaterial';
 import { BoardVisual, painterlyFactory, standardFactory } from './player/BoardVisual';
+import { CorgiAvatar } from './player/CorgiAvatar';
 import { createPainterlyMaterial, painterlyPresets, type PainterlyPreset } from './render/painterly/PainterlyMaterial';
 import { loadPainterlyTextures, setupPainterlyEnvironment } from './render/painterly/Environment';
 import type { Material } from 'three';
@@ -27,7 +28,7 @@ import { ReplayPlayer, ReplayRecorder, type ReplayData } from './debug/Replay';
  * Load a GLB; if the host cannot serve .glb (e.g. the claude.ai artifact preview), fall
  * back to `<name>.b64.json` = { "glb": "<base64>" } produced by scripts/pack-glb.mjs.
  */
-async function loadGlb(assets: AssetRegistry, path: string, onProgress: ProgressFn): Promise<ArrayBuffer> {
+export async function loadGlb(assets: AssetRegistry, path: string, onProgress: ProgressFn): Promise<ArrayBuffer> {
   try {
     return await assets.fetchBuffer(path, onProgress);
   } catch {
@@ -81,6 +82,7 @@ export class Game {
   private orbitDy = 0;
   private dragging = false;
   private recenterQueued = false;
+  avatar: CorgiAvatar | null = null;
   onHud?: (h: HudState) => void;
   /** Called when the game pauses/unpauses itself (Esc / Start / hidden tab). */
   onPauseChange?: (paused: boolean) => void;
@@ -102,9 +104,11 @@ export class Game {
 
   static async create(canvas: HTMLCanvasElement, overlay: HTMLElement, settings: SettingsStore, onProgress: ProgressFn): Promise<Game> {
     const assets = new AssetRegistry(import.meta.env.BASE_URL + 'assets');
-    const [collision, glb] = await Promise.all([
+    const [collision, glb, corgiGlb, boardGlb] = await Promise.all([
       assets.fetchJson<LevelCollisionData>('levels/lab.collision.json', onProgress),
       loadGlb(assets, 'levels/lab.glb', onProgress),
+      loadGlb(assets, 'characters/corgi.glb', onProgress).catch((e) => (console.warn('corgi.glb', e), null)),
+      loadGlb(assets, 'characters/board.glb', onProgress).catch((e) => (console.warn('board.glb', e), null)),
     ]);
     const sim = await Simulation.create(collision, { spawnId: 'start' });
     const renderer = new Renderer(canvas, settings.get().quality);
@@ -134,7 +138,18 @@ export class Game {
     });
     renderer.scene.add(gltf.scene);
     const visual = new BoardVisual(painterly ? painterlyFactory : standardFactory);
-    renderer.scene.add(visual.root);
+    let avatar: CorgiAvatar | null = null;
+    if (corgiGlb && boardGlb) {
+      try {
+        const loader = new GLTFLoader();
+        const [c, b] = await Promise.all([loader.parseAsync(corgiGlb, ''), loader.parseAsync(boardGlb, '')]);
+        avatar = new CorgiAvatar(c, b, painterly ? 'painterly' : 'graybox');
+        renderer.scene.add(avatar.root);
+      } catch (e) {
+        console.warn('Corgi avatar failed, using the placeholder', e);
+      }
+    }
+    if (!avatar) renderer.scene.add(visual.root);
     const cam = new ChaseCamera(renderer.camera, sim.physics.world);
     const debug = new DebugPanel(overlay, renderer.scene);
     const input = new InputState();
@@ -142,6 +157,7 @@ export class Game {
     const keyboard = new KeyboardSource(input, () => settings.get().keyBindings, disposer);
     const gamepad = new GamepadSource(input, () => defaultPadButtons, () => settings.get().rightStick, gamepadConfig);
     const game = new Game(sim, renderer, visual, cam, debug, gamepad, keyboard, input, disposer, settings);
+    game.avatar = avatar;
     game.attach();
     return game;
   }
@@ -157,6 +173,9 @@ export class Game {
     d.add(ev.on('TrickDetected', (e) => push(e.grindTime ? `${e.name} ${e.grindTime.toFixed(1)}s` : e.name, 'trick')));
     d.add(ev.on('Bail', () => push('bail!', 'bail')));
     d.add(ev.on('Takeoff', (e) => e.reason === 'pop' && this.visual.pop()));
+    d.add(ev.on('Push', () => this.avatar?.push()));
+    d.add(ev.on('Land', (e) => this.avatar?.land(e.quality)));
+    d.add(ev.on('TrickDetected', () => this.avatar?.trick()));
     d.listen(window, 'resize', () => this.renderer.resize());
     d.listen(document, 'visibilitychange', () => {
       if (document.hidden) this.pause();
@@ -296,7 +315,16 @@ export class Game {
     this.lastRenderPos.copy(this.renderPos);
     const b = this.sim.board;
     const crouch = b.crouching ? 1 : Math.min(1, b.ollieCharge / physicsConfig.crouchChargeMax + (b.ollieCharge > 0 ? 0.4 : 0));
-    this.visual.update(this.renderPos, this.renderQuat, this.deckLocal, Math.abs(rolled) < 2 ? rolled : 0, b.steer, crouch, this.curr.state, dt);
+    if (this.avatar) {
+      const c = this.curr;
+      this.avatar.update({
+        pos: this.renderPos, rider: this.renderQuat, deckLocal: this.deckLocal, velocity: c.velocity,
+        rolled: Math.abs(rolled) < 2 ? rolled : 0, steer: b.steer, crouch: b.crouching ? 1 : 0, ollieCharge: b.ollieCharge,
+        state: c.state, speed: c.speed, spinRate: c.air.spinRate,
+        flipping: Math.abs(b.tricks.rollTarget - b.tricks.roll) > 0.05 || Math.abs(b.tricks.deckYawTarget - b.tricks.deckYaw) > 0.05,
+        wobble: c.wobble, dt,
+      });
+    } else this.visual.update(this.renderPos, this.renderQuat, this.deckLocal, Math.abs(rolled) < 2 ? rolled : 0, b.steer, crouch, this.curr.state, dt);
     const st = this.settings.get();
     const mouse = cameraConfig.mouseRadPerPx * st.mouseSensitivity;
     const stick = gamepadConfig.cameraStickRate * st.stickSensitivity * (dt || 1 / 60);
@@ -340,6 +368,7 @@ export class Game {
     this.disposer.dispose();
     this.keyboard.enabled = false;
     this.debug.dispose();
+    this.avatar?.dispose();
     this.renderer.dispose();
     this.sim.dispose();
   }

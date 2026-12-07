@@ -80,3 +80,21 @@ Running record of engineering decisions (spec §0). Newest milestone last.
 - Manual uses visual pitch over 4-probe support; true single-truck support is a later refinement.
 - No reverts, no powerslide input, no coping stalls yet.
 - Painterly lab reads warm/peach and low-contrast against the hero image; the real park art (P6) needs whiter concrete, greener foliage, stronger value structure. Concept art pending (Chrome not connected).
+
+## P5 — Corgi, board and animation
+
+| # | Decision | Why |
+|---|---|---|
+| D44 | Corgi body from **Tripo text-to-3D** (3 variants: v3.0 ×2, v2.5 ×1); variant **a** chosen | Only true quadruped stance with long corgi body, separated legs, big ears, blaze, ruff, fluffy tail. v2.5 stood bipedal; b sat like a bean. Prompts and task JSON in `assets-source/tripo/`. |
+| D45 | Everything after generation is **Blender (bpy 5.3) scripts**: normalise, landmarks, mouth, rig, skin, accessories, clips, export | Reproducible; no hand edits; `build_corgi.py` regenerates `corgi.glb` + `corgi.blend`. |
+| D46 | Normalise: head → runtime +Z, paw spacing **0.36 m** (board sockets ±0.18), paws on y=0; scale ×0.785 | Board stance from physics; final height 0.71 m to the ear tips (hero: dog fills the board). |
+| D47 | Landmarks found from geometry + texture (dark texels on the head = eyes/nose) | Fully automatic placement for rig and accessories; first version had orientation inverted and paw pads as the "nose": fixed and verified by renders. |
+| D48 | **Open mouth (user request, hero reference)**: bisect the muzzle on the mouth line, split edges within ±5 cm, rotate the lower jaw 40° about a hinge 8.5 cm behind the nose with falloff so corners stay closed ('D' grin); dark cavity behind; modelled, grooved tongue resting on the jaw and hanging over the lip, slightly to the corgi's left; tongue out by default | First tongue was a separate blob under a closed mouth and looked stuck on. |
+| D49 | Skin weights: automatic (bone heat) on a **watertight voxel proxy of the closed-mouth copy**, transferred by nearest-face interpolation; 4 influences, normalised | Tripo mesh has 126 loose fur tufts and ~5 k non-manifold edges; opening the mouth made the proxy leak (heat weighting failed, 0 weights) until the proxy came from the closed copy. Result: 0 unweighted vertices. |
+| D50 | Rig: 28 deform bones (spine 3, neck, head, jaw, tongue, ears, eyelids, 4×3 legs, tail 2, scarf 3) + authoring-only IK targets/poles (not exported) | Leg IK keeps paws planted on the deck while authoring; clips are **baked to FK** and constraints muted before export (glTF sampling would otherwise re-solve IK to rest). |
+| D51 | IK pole angles found by search (min rest twist) | Guessed −90° twisted the hind legs 173° (showed as stray "sticks"); tuned: < 1° at rest. |
+| D52 | Accessories fitted to the fur by **inward ray casts in the band plane + median filter** (scarf, goggle strap) and raycast placement (lenses, satchel) | Shrinkwrap snapped rings to ears/tufts (zigzag). Satchel strap removed: read as sticks next to the board. |
+| D53 | Eyelids/tongue/scarf bones excluded from body weighting; eyelids procedural at runtime | A blink would otherwise collapse the face. |
+| D54 | Runtime: in-place clips blended by state weights (idle fills the remainder), one-shots (push/land/celebrate) with a sine envelope, procedural blink/wink/pant and damped-spring ears/tail/scarf; deck flips independently; manuals pivot about the grounded truck; wheel spin = distance / radius | Spec §7: no root motion drives physics; physics owns the trajectory. |
+| D55 | No runtime two-bone IK yet | Clips are authored on the deck height; paws stay on the deck except in flips/tumbles (intended). Revisit if paws slide on ramps. |
+| D56 | No LOD1/LOD2 yet | LOD0 29.4 k tris meets budget; Decimate-based LODs are a P8 task. |

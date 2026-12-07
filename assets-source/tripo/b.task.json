@@ -1,0 +1,39 @@
+{
+ "task_id": "374ba566-38c0-44c6-b552-41245ed56a17",
+ "type": "text_to_model",
+ "status": "success",
+ "input": {
+  "prompt": "adorable fluffy round corgi puppy character for a skateboarding game, neutral standing pose on four stubby legs planted apart, looking forward, mouth closed, very large upright triangular ears with pink inner ear, plump round body, golden orange fur with cream white chest, cheeks, muzzle, belly and paws, white stripe on forehead, sparkly dark eyes, soft clumped painterly fur, Pixar style, game-ready",
+  "negative_prompt": "skateboard, clothes, accessories, harness, collar, base, pedestal, ground plane, open mouth, tongue, sitting, lying, jumping, multiple animals, long tail, realistic photo",
+  "model_version": "v3.0-20250812",
+  "texture": true,
+  "pbr": false,
+  "texture_quality": "detailed",
+  "texture_alignment": "geometry",
+  "export_uv": true,
+  "face_limit": 30000,
+  "geometry_quality": "standard"
+ },
+ "output": {
+  "model": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/374ba566-38c0-44c6-b552-41245ed56a17/tripo_model_374ba566-38c0-44c6-b552-41245ed56a17.glb?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzc0YmE1NjYtMzhjMC00NGM2LWI1NTItNDEyNDVlZDU2YTE3L3RyaXBvX21vZGVsXzM3NGJhNTY2LTM4YzAtNDRjNi1iNTUyLTQxMjQ1ZWQ1NmExNy5nbGIiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=js9FodAjwG-AQInlJYUSk8XGm06nIT-QQbuPv1FyOwgvG6c8TK2-VjfPofroigS66J-AgvAqSJ6R9a60it8CP~MV9yEFujXnTzwpGILQKvgPRySAfZMWwVkODL5AAyOvH5Nn3y4BIgfvRI9mX~Bmuzrc93GeFGS8KtsoeqfBGpqUwi91Dzhz7KTVPys~xSa~S6bqsjduGDmByk22uKteDLt6TUw1Wg5SSLDPtO8Bhs4CV3k6SkmJOitnThecByAxOwNt0oju~-dBiUh4BuhsiQFKCTegYN6QJcKy5tae1Z9gjg8mhFjvs~4MQVZaFZIMZIL7EmO3tjtwdr--VT3mJg__",
+  "generated_image": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/374ba566-38c0-44c6-b552-41245ed56a17/text2image_374ba566-38c0-44c6-b552-41245ed56a17.jpeg?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzc0YmE1NjYtMzhjMC00NGM2LWI1NTItNDEyNDVlZDU2YTE3L3RleHQyaW1hZ2VfMzc0YmE1NjYtMzhjMC00NGM2LWI1NTItNDEyNDVlZDU2YTE3LmpwZWciLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=q-DUuETHY1fKPm9u0QU88~BRCTBEnje3wf9ob6PRHYTzla0iBTF-Q46DQCsFXee3sT-7Xo5WexRjw7GDM1iU7It9KrnmrxIBL6XfSp2jXaXCFFwSlOyBLjD2kiiRpX7QxIS7YyelSjdqwaCubaNVR0uxfrhimu-t1J3z3FthQeAIeSzwiyVr482gbPDP79wQnErqJMdv0AwVvNlalFhUSduG3cY0x77ScEiPxD4wkKKOyKw41NXgnmPXrfDNUIeJC5hJbwm~9NnwXMpFmPT3p~LPS2b~HKh8uuzncJBdnZfByDZ20-TTsp85vUBwXWP~8kD29iVRr6QjhPC8q1kicg__",
+  "rendered_image": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/374ba566-38c0-44c6-b552-41245ed56a17/legacy_mesh.webp?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzc0YmE1NjYtMzhjMC00NGM2LWI1NTItNDEyNDVlZDU2YTE3L2xlZ2FjeV9tZXNoLndlYnAiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=paKw6LJdwzF~CSL4pIeUNdpVHo6nRH80wn1s4AP0U1qEzuXa4uoqvYiYXAhPxI~zKXsOCic19RRHaoJP5Ahsaoo538RkE6~ONS2sV~T36nOHTqGk3GLo2XcVClLlC1Oy1hVg0LEREeuCQId-RZYRiViOSbgalg2DE6R3N~5Ei3RI0x8Bv-mz8lBDdqrhe~nyl4-NnQsxGy-TNCUWsxXCj7e-y~PBPzUM6-Gyc~WTJ7QB5RBuSwA9uFsmdPnn1Sftcl7T4jkAQrYgUOjZ7eu2OIhxgIUYgW~LaHEdNMREDU89WXRctnbrya6EsPtyN3oUZTaWC6A96zciIuHzvCo2Ow__"
+ },
+ "progress": 100,
+ "create_time": 1796601212,
+ "consumed_credit": 30,
+ "prompt": "adorable fluffy round corgi puppy character for a skateboarding game, neutral standing pose on four stubby legs planted apart, looking forward, mouth closed, very large upright triangular ears with pink inner ear, plump round body, golden orange fur with cream white chest, cheeks, muzzle, belly and paws, white stripe on forehead, sparkly dark eyes, soft clumped painterly fur, Pixar style, game-ready",
+ "thumbnail": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/374ba566-38c0-44c6-b552-41245ed56a17/legacy_mesh.webp?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzc0YmE1NjYtMzhjMC00NGM2LWI1NTItNDEyNDVlZDU2YTE3L2xlZ2FjeV9tZXNoLndlYnAiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=paKw6LJdwzF~CSL4pIeUNdpVHo6nRH80wn1s4AP0U1qEzuXa4uoqvYiYXAhPxI~zKXsOCic19RRHaoJP5Ahsaoo538RkE6~ONS2sV~T36nOHTqGk3GLo2XcVClLlC1Oy1hVg0LEREeuCQId-RZYRiViOSbgalg2DE6R3N~5Ei3RI0x8Bv-mz8lBDdqrhe~nyl4-NnQsxGy-TNCUWsxXCj7e-y~PBPzUM6-Gyc~WTJ7QB5RBuSwA9uFsmdPnn1Sftcl7T4jkAQrYgUOjZ7eu2OIhxgIUYgW~LaHEdNMREDU89WXRctnbrya6EsPtyN3oUZTaWC6A96zciIuHzvCo2Ow__",
+ "queuing_num": -1,
+ "running_left_time": -1,
+ "result": {
+  "model": {
+   "type": "glb",
+   "url": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/374ba566-38c0-44c6-b552-41245ed56a17/tripo_model_374ba566-38c0-44c6-b552-41245ed56a17.glb?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzc0YmE1NjYtMzhjMC00NGM2LWI1NTItNDEyNDVlZDU2YTE3L3RyaXBvX21vZGVsXzM3NGJhNTY2LTM4YzAtNDRjNi1iNTUyLTQxMjQ1ZWQ1NmExNy5nbGIiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=js9FodAjwG-AQInlJYUSk8XGm06nIT-QQbuPv1FyOwgvG6c8TK2-VjfPofroigS66J-AgvAqSJ6R9a60it8CP~MV9yEFujXnTzwpGILQKvgPRySAfZMWwVkODL5AAyOvH5Nn3y4BIgfvRI9mX~Bmuzrc93GeFGS8KtsoeqfBGpqUwi91Dzhz7KTVPys~xSa~S6bqsjduGDmByk22uKteDLt6TUw1Wg5SSLDPtO8Bhs4CV3k6SkmJOitnThecByAxOwNt0oju~-dBiUh4BuhsiQFKCTegYN6QJcKy5tae1Z9gjg8mhFjvs~4MQVZaFZIMZIL7EmO3tjtwdr--VT3mJg__"
+  },
+  "rendered_image": {
+   "type": "webp",
+   "url": "https://tripo-data.rg1.data.tripo3d.com/tcli_a71b700b50804ee29db716d8dc127634/20261206/374ba566-38c0-44c6-b552-41245ed56a17/legacy_mesh.webp?Key-Pair-Id=K1676C64NMVM2J&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly90cmlwby1kYXRhLnJnMS5kYXRhLnRyaXBvM2QuY29tL3RjbGlfYTcxYjcwMGI1MDgwNGVlMjlkYjcxNmQ4ZGMxMjc2MzQvMjAyNjEyMDYvMzc0YmE1NjYtMzhjMC00NGM2LWI1NTItNDEyNDVlZDU2YTE3L2xlZ2FjeV9tZXNoLndlYnAiLCJDb25kaXRpb24iOnsiRGF0ZUxlc3NUaGFuIjp7IkFXUzpFcG9jaFRpbWUiOjE3OTY2MDE2MDB9fX1dfQ__&Signature=paKw6LJdwzF~CSL4pIeUNdpVHo6nRH80wn1s4AP0U1qEzuXa4uoqvYiYXAhPxI~zKXsOCic19RRHaoJP5Ahsaoo538RkE6~ONS2sV~T36nOHTqGk3GLo2XcVClLlC1Oy1hVg0LEREeuCQId-RZYRiViOSbgalg2DE6R3N~5Ei3RI0x8Bv-mz8lBDdqrhe~nyl4-NnQsxGy-TNCUWsxXCj7e-y~PBPzUM6-Gyc~WTJ7QB5RBuSwA9uFsmdPnn1Sftcl7T4jkAQrYgUOjZ7eu2OIhxgIUYgW~LaHEdNMREDU89WXRctnbrya6EsPtyN3oUZTaWC6A96zciIuHzvCo2Ow__"
+  }
+ }
+}

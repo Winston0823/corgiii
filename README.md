@@ -1,7 +1,7 @@
 # Corgi Skate
 
 Browser skateboarding sandbox starring a corgi. TypeScript · Vite · three.js · Rapier · React.
-Current build: **P4**: physics lab with ollies, flips, spins, grinds, manuals, bails, remappable controls, chase/orbit camera, and the painterly look (open **Look lab** on the title screen for the standard-vs-painterly A/B).
+Current build: **P5**: the Blender/Tripo corgi on a modelled board, animated from the physics state, plus physics lab with ollies, flips, spins, grinds, manuals, bails, remappable controls, chase/orbit camera, and the painterly look (open **Look lab** on the title screen for the standard-vs-painterly A/B).
 
 ```bash
 npm install

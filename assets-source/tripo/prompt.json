@@ -1,0 +1,10 @@
+{
+  "type": "text_to_model",
+  "model_version": "v3.0-20250812",
+  "prompt": "cute stylized chubby Pembroke Welsh corgi game character, standing calmly on all four short straight legs, legs slightly apart and clearly separated, head facing straight forward, mouth closed, big upright pointed fluffy ears, round fluffy cheeks, golden tan and warm orange fur on the back, head and ears, white cream chest ruff, belly, muzzle, paws and a white blaze stripe between the eyes, big friendly dark eyes, black nose, fluffy rump, docked tail, soft hand-painted fur clumps, appealing animated-movie style, clean silhouette",
+  "negative_prompt": "skateboard, clothes, accessories, harness, collar, base, pedestal, ground plane, open mouth, tongue, sitting, lying, jumping, multiple animals, long tail, realistic photo",
+  "texture": true,
+  "pbr": false,
+  "texture_quality": "detailed",
+  "face_limit": 30000
+}
