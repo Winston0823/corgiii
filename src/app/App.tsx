@@ -4,13 +4,23 @@ import { settingsStore } from './settingsStore';
 import { ControlsGuide, PauseMenu, SettingsPanel, useSettings } from './Menus';
 import { lazy, Suspense } from 'react';
 
+const ViewerHost = lazy(() => import('../bench/ViewerHost').then((m) => ({ default: m.ViewerHost })));
 const BenchHost = lazy(() => import('../bench/BenchHost').then((m) => ({ default: m.BenchHost })));
 
-type Phase = { kind: 'bench' } | { kind: 'landing' } | { kind: 'loading'; pct: number; label: string } | { kind: 'playing' } | { kind: 'error'; message: string };
+type Phase = { kind: 'bench' } | { kind: 'viewer' } | { kind: 'landing' } | { kind: 'loading'; pct: number; label: string } | { kind: 'playing' } | { kind: 'error'; message: string };
 
 
 export function App() {
-  const [phase, setPhase] = useState<Phase>(location.hash.startsWith('#bench') ? { kind: 'bench' } : { kind: 'landing' });
+  const [phase, setPhase] = useState<Phase>(location.hash.startsWith('#bench') ? { kind: 'bench' } : location.hash.startsWith('#viewer') ? { kind: 'viewer' } : { kind: 'landing' });
+  if (phase.kind === 'viewer') {
+    return (
+      <div className="app">
+        <Suspense fallback={null}>
+          <ViewerHost onExit={() => { history.replaceState(null, '', location.pathname); setPhase({ kind: 'landing' }); }} />
+        </Suspense>
+      </div>
+    );
+  }
   if (phase.kind === 'bench') {
     return (
       <div className="app">
@@ -31,7 +41,7 @@ export function App() {
           loading={phase.kind === 'loading' ? phase : null}
         />
       ) : null}
-      {phase.kind === 'landing' && <Landing onPlay={() => setPhase({ kind: 'loading', pct: 0, label: 'starting' })} onBench={() => { history.replaceState(null, '', '#bench'); setPhase({ kind: 'bench' }); }} />}
+      {phase.kind === 'landing' && <Landing onPlay={() => setPhase({ kind: 'loading', pct: 0, label: 'starting' })} onBench={() => { history.replaceState(null, '', '#bench'); setPhase({ kind: 'bench' }); }} onViewer={() => { history.replaceState(null, '', '#viewer'); setPhase({ kind: 'viewer' }); }} />}
       {phase.kind === 'error' && (
         <div className="screen">
           <div className="sticker card">
@@ -45,7 +55,7 @@ export function App() {
   );
 }
 
-function Landing({ onPlay, onBench }: { onPlay: () => void; onBench: () => void }) {
+function Landing({ onPlay, onBench, onViewer }: { onPlay: () => void; onBench: () => void; onViewer: () => void }) {
   const [showSettings, setShowSettings] = useState(false);
   return (
     <div className="screen landing">
@@ -57,6 +67,7 @@ function Landing({ onPlay, onBench }: { onPlay: () => void; onBench: () => void 
           <button className="sticker btn play" onClick={onPlay} autoFocus>Play</button>
           <button className="sticker btn alt" onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings}>Settings</button>
           <button className="sticker btn alt" onClick={onBench}>Look lab</button>
+          <button className="sticker btn alt" onClick={onViewer}>Meet the corgi</button>
         </div>
       </div>
       <div className="sticker card controls">

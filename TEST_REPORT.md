@@ -108,3 +108,14 @@ Real keyboard/gamepad by a human; real GPU performance; gamepad hardware (logic 
 | Visual checks (Cycles renders in `docs/screenshots/p5-*`) | stance on board, all clip key poses, open-mouth grin with tongue, wink/paw wave, tumble with eyes closed |
 
 Not yet verified: on a real GPU (frame time with the skinned corgi), paw contact on steep ramps (no runtime IK), LODs.
+
+
+## P5 polish (animation/rig) — after the "tongue flies out" report
+
+| Check | Result |
+|---|---|
+| `npm test` | **14 files, 92/92 passed**, incl. the new animation quality gate (per clip: no NaN, max per-frame rotation < 25°, bone travel < 0.15 m, loop seams < 1e-3; unique node names; channels only on joints; meshes on scaled bones pivot within 6 cm) |
+| Worst per-frame rotation | push 19.5°, celebrate 14.6°, tumble 12.2°, recovery 10.7°, wobble 10.6° (were 58°/22°/20°/29°/37°) |
+| Loop seams | all loop clips ~1e-7 (max quaternion deviation) |
+| `npm run e2e` | **8/8 passed**, incl. avatar invariants in all 17 states × 3 s: tongue drift 3–5 mm (was 180 mm), scarf 34–37 cm behind the head and ≥ 0.33 m above the deck, ears ≥ 0.10 m above the head bone, no NaN |
+| Visual | `docs/screenshots/p5-viewer-states-1/2.png` (front, 3/4, side, face for every state), `p5-viewer-faces.png`, `p5-push-sequence.png` |

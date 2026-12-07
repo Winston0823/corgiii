@@ -83,6 +83,7 @@ kbd.wide { min-width: 10.5rem; font-size: 0.8rem; }
 .chip.add { background: #fff; }
 
 .bench-bar { position: absolute; left: 12px; top: 12px; display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.6rem; flex-wrap: wrap; max-width: calc(100vw - 24px); }
+.viewer-bar { max-width: min(980px, calc(100vw - 24px)); }
 .bench-label { position: absolute; bottom: 16px; padding: 0.2em 0.8em; font-weight: 900; }
 .bench-label.left { left: 25%; transform: translateX(-50%); }
 .bench-label.right { left: 75%; transform: translateX(-50%); }

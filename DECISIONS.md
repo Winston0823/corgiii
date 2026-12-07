@@ -98,3 +98,16 @@ Running record of engineering decisions (spec §0). Newest milestone last.
 | D54 | Runtime: in-place clips blended by state weights (idle fills the remainder), one-shots (push/land/celebrate) with a sine envelope, procedural blink/wink/pant and damped-spring ears/tail/scarf; deck flips independently; manuals pivot about the grounded truck; wheel spin = distance / radius | Spec §7: no root motion drives physics; physics owns the trajectory. |
 | D55 | No runtime two-bone IK yet | Clips are authored on the deck height; paws stay on the deck except in flips/tumbles (intended). Revisit if paws slide on ramps. |
 | D56 | No LOD1/LOD2 yet | LOD0 29.4 k tris meets budget; Decimate-based LODs are a P8 task. |
+
+## P5 polish — animation/rig bugs found in game (user report: "tongue flies out of the mouth")
+
+| # | Root cause | Fix | Guard |
+|---|---|---|---|
+| D57 | Mesh objects `tongue`, `eyelid_L/R` had the **same names as their bones**; GLTFLoader renamed the bones (`tongue_1`), so three.js bound the bone tracks to the meshes | All accessory objects prefixed `acc_` (asserted in the build) | Unit: node names unique, every channel targets a joint |
+| D58 | Tongue mesh origin was at the world origin (~0.5 m from the mouth): any tongue-bone **scale** swung it around the feet | Tongue origin and tongue-bone head set to the tongue root inside the mouth; all bone-attached meshes get centred origins | Unit: meshes on scaled bones pivot within 6 cm |
+| D59 | three.js `PropertyMixer` only writes a bone when its animated value **changes**; constant tracks (jaw, tongue, held poses) were not reset each frame, so procedural pant/spring rotations **accumulated** (18 cm tongue drift) | Avatar restores procedural bones to their last animated pose before `mixer.update`, caches the result, then layers procedural motion | Browser: tongue drift in head space < 3.5 cm in every state over 3 s (measured 3–5 mm) |
+| D60 | Springs assumed bone-local axes, which differ after glTF export | Springs and pant rotate about **rider-space** axes converted per bone (`rotRider`) | Browser: scarf always behind the head and on the back, ears above the head |
+| D61 | Legs were fully straight at rest (singular IK, no reach): knee pops of 37–82° in wobble/push | Natural leg bend at rest; push is FK for the pushing leg (big stroke behind the hip); wobble/recovery/tumble lengthened, amplitudes reduced | Unit: max per-frame rotation < 25° (worst now 19.5°), loop seams < 1e-3 (measured ~1e-7) |
+| D62 | Scarf bones were at guessed positions, not along the fitted ribbon, and the ribbon draped down the flank | Ribbon routed along the top of the back; scarf bones snapped onto the ribbon | Browser invariant above |
+| D63 | Push clip (0.6 s) was longer than the 0.45 s push cadence | Retimed to 14 frames (0.47 s) | — |
+| D64 | Character viewer `#viewer` ("Meet the corgi" on the title screen) | Every avatar state in the in-game shader with deterministic stepping, for review and browser tests | Contact sheets in `docs/screenshots/p5-viewer-*` |

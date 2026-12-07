@@ -249,7 +249,9 @@ def build_armature(ob, L):
             top_z = (zf if end == "F" else zr) - 0.01
             pre = "front" if end == "F" else "rear"
             top = Vector((p.x * 0.8, p.y, top_z))
-            mid = Vector((p.x * 0.95, p.y + (0.015 if end == "F" else -0.02), max(0.09, top_z * 0.48)))
+            # Natural bend (front elbows back, hind knees forward): IK gets a stable bend plane
+            # and slack instead of a fully straight, singular chain.
+            mid = Vector((p.x * 0.95, p.y + (0.04 if end == "F" else -0.045), max(0.08, top_z * 0.5)))
             low = Vector((p.x, p.y, 0.035))
             toe = Vector((p.x, p.y - 0.045, 0.012))
             bone(f"{pre}_upper_{side}", top, mid, parent)
@@ -350,8 +352,13 @@ def skin(ob, arm, closed=None):
 
 
 def bone_parent(obj, arm, bone):
-    """Rigid bone parenting that keeps the object's world transform."""
+    """Rigid bone parenting that keeps the object's world transform. Mesh origins are moved to
+    their geometry centre first (the tongue sets its own root origin before calling this)."""
     bpy.context.view_layer.update()  # make pending location/rotation/scale edits visible
+    if obj.type == "MESH" and obj.name not in ("tongue",) and obj.location.length < 1e-6:
+        select_only(obj)
+        bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
+        bpy.context.view_layer.update()
     mw = obj.matrix_world.copy()
     obj.parent = arm
     obj.parent_type = "BONE"
@@ -503,6 +510,19 @@ def accessories(arm, ob, L, dims):
             Vector((x0 + 0.012, lip.y - 0.012, lip.z - 0.052)),  # tip
         ]
         tongue = tube_along("tongue", pts, [0.04, 0.046, 0.05, 0.048, 0.04], 0.012, tongue_m, groove=0.003)
+        # Origin at the tongue ROOT (inside the mouth), matching the tongue bone's head: bone
+        # scale/rotation then act about the root. (With the origin at the world origin, any
+        # bone scale swung the tongue ~0.5 m about the feet: it "flew out" of the mouth.)
+        bpy.context.scene.cursor.location = pts[0]
+        select_only(tongue)
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+        bpy.context.scene.cursor.location = (0, 0, 0)
+        select_only(arm)
+        mode("EDIT")
+        eb = arm.data.edit_bones["tongue"]
+        eb.head, eb.tail = pts[0].copy(), pts[2].copy()
+        eb.align_roll(Vector((0, 0, 1)))
+        mode("OBJECT")
         bone_parent(tongue, arm, "tongue")
 
     # Eyelids: fur caps sitting just on each eye, bone-scaled shut for blink/wink.
@@ -532,9 +552,10 @@ def accessories(arm, ob, L, dims):
     s0 = max(ring_pts, key=lambda q: q.y + 0.6 * q.x) + Vector((0, 0, 0.01))
     pts = [s0]
     for k in range(1, 4):
-        q = s0 + Vector((0.025 * k, 0.075 * k, 0))
+        # trail back along the top of the back, drifting toward the spine (never off the flank)
+        q = Vector((s0.x * (1 - 0.3 * k), s0.y + 0.075 * k, s0.z))
         hit, _ = srf.hit((q.x, q.y, 1.0), (0, 0, -1))
-        q.z = (hit.z + 0.018) if hit is not None else q.z - 0.03 * k
+        q.z = (hit.z + 0.02) if hit is not None else q.z - 0.03 * k
         pts.append(q)
     bm = bmesh.new()
     rows = []
@@ -543,6 +564,17 @@ def accessories(arm, ob, L, dims):
         rows.append((bm.verts.new(p + Vector((-w, 0, 0))), bm.verts.new(p + Vector((w, 0, 0)))))
     for a, b in zip(rows, rows[1:]):
         bm.faces.new((a[0], a[1], b[1], b[0]))
+    # Scarf bones lie exactly along the fitted ribbon so it bends about the right pivots.
+    select_only(arm)
+    mode("EDIT")
+    for i, name in enumerate(("scarf_1", "scarf_2", "scarf_3")):
+        eb = arm.data.edit_bones[name]
+        eb.use_connect = False
+        eb.head, eb.tail = pts[i].copy(), pts[i + 1].copy()
+        eb.align_roll(Vector((0, 0, 1)))
+    for name in ("scarf_2", "scarf_3"):
+        arm.data.edit_bones[name].use_connect = True
+    mode("OBJECT")
     me = bpy.data.meshes.new("scarf_tail")
     bm.to_mesh(me)
     bm.free()
@@ -586,7 +618,17 @@ def accessories(arm, ob, L, dims):
     bag.data.materials.append(satchel_m)
     bone_parent(bag, arm, "spine")
     # (No body strap: a thin strap down the flank read as stray sticks against the board.)
-    return made + ([tongue] if tongue else []) + lids + [scarf, tail, bag]
+    out = made + ([tongue] if tongue else []) + lids + [scarf, tail, bag]
+    if m is not None:
+        out.append(cav)
+    # Object names must never equal bone names: three.js binds animation tracks by node name
+    # and GLTFLoader renames duplicates, so a mesh called "tongue" would steal the tongue
+    # bone's tracks (the tongue flew off the mouth in game).
+    bone_names = {b.name for b in arm.data.bones}
+    for o in out:
+        o.name = "acc_" + o.name
+        assert o.name not in bone_names
+    return out
 
 
 # --------------------------------------------------------------------------- clips
@@ -602,6 +644,8 @@ class Clip:
             pb.location = (0, 0, 0)
             pb.rotation_euler = (0, 0, 0)
             pb.scale = (1, 1, 1)
+            for con in pb.constraints:  # IK on by default (a clip may switch a leg to FK)
+                con.influence = 1.0
         # Defaults keyed in every clip: eyelids open (scaled away), tongue OUT (happy blep,
         # the default look requested for the hero corgi).
         for f in (1, frames):
@@ -720,14 +764,27 @@ def author_clips(arm):
     c.hold("head", rot=(-8, 0, 0))
     clips.append(c.bake())
 
-    # push: right hind paw reaches down off the deck to the ground and sweeps back
-    c = Clip(arm, "push", 18)
-    # right hind paw: out to the side (-left), down to the ground (deck is 0.11 m up), sweep back
-    for f, (out, fwd, up) in ((1, (0, 0, 0)), (5, (0.08, 0.06, -0.08)), (10, (0.09, -0.08, -0.1)), (14, (0.05, -0.12, -0.02)), (18, (0, 0, 0))):
-        c.key(f, "ik_rear_R", loc=ik(left=-out, fwd=fwd, up=up))
-    for f, lean in ((1, 0), (8, -6), (18, 0)):
-        c.key(f, "pelvis", rot=(0, lean, 0), loc=(0, 0, -0.015 if f == 8 else 0))
-        c.key(f, "chest", rot=(-4 if f == 8 else 0, 0, 0))
+    # push (14 f = 0.47 s, matches the 0.45 s push cadence): right hind paw lifts, reaches
+    # out and down past the deck edge to the ground (deck top is 0.11 m up), sweeps back
+    # while in contact, then returns to its spot on the deck.
+    c = Clip(arm, "push", 14)
+    # Push (14 f = 0.47 s, matches the 0.45 s cadence). The pushing hind leg is FK for this
+    # clip (IK off): a big stroke sweeping the paw behind the hip flips an IK knee through its
+    # singular point. Hips drop and roll toward the pushing (right) side so the short leg
+    # reaches past the deck edge. Leg local axes: +X rot = swing forward, -Z rot = out right.
+    for con_bone in ("rear_lower_R", "rear_paw_R"):
+        for con in arm.pose.bones[con_bone].constraints:
+            con.influence = 0.0
+            con.keyframe_insert("influence", frame=1)
+            con.keyframe_insert("influence", frame=14)
+    for f, (swing, out, knee, paw) in ((1, (0, 0, 0, 0)), (3, (24, -14, -25, 15)), (5, (20, -30, 14, -5)),
+                                       (9, (-32, -30, 10, -10)), (12, (-12, -14, -28, 20)), (14, (0, 0, 0, 0))):
+        c.key(f, "rear_upper_R", rot=(swing, 0, out))
+        c.key(f, "rear_lower_R", rot=(knee, 0, 0))
+        c.key(f, "rear_paw_R", rot=(paw, 0, 0))
+    for f, roll, dz in ((1, 0, 0), (4, 7, -0.03), (9, 11, -0.045), (12, 5, -0.02), (14, 0, 0)):
+        c.key(f, "pelvis", rot=(0, roll, 0), loc=(0, 0, dz))  # +roll = lean right (pushing side)
+        c.key(f, "chest", rot=(-3 * (dz / -0.045), 0, 0))
     clips.append(c.bake())
 
     # carve_L / carve_R: whole body leans into the turn, head looks into it
@@ -804,19 +861,19 @@ def author_clips(arm):
     clips.append(c.bake())
 
     # wobble: quick side-to-side rebalancing
-    c = Clip(arm, "wobble", 16)
-    for f, s in ((1, 0), (4, 1), (8, -1), (12, 0.6), (16, 0)):
-        c.key(f, "pelvis", rot=(0, 12 * s, 0))
-        c.key(f, "chest", rot=(0, -10 * s, 0))
-        c.key(f, "head", rot=(0, 0, 12 * s))
-        c.key(f, "tail_1", rot=(0, 0, 30 * s))
-        c.key(f, "ear_L", rot=(0, 0, 15 * s))
-        c.key(f, "ear_R", rot=(0, 0, 15 * s))
+    c = Clip(arm, "wobble", 24)
+    for f, s in ((1, 0), (6, 1), (12, -1), (18, 0.6), (24, 0)):
+        c.key(f, "pelvis", rot=(0, 6 * s, 0))
+        c.key(f, "chest", rot=(0, -6 * s, 0))
+        c.key(f, "head", rot=(0, 0, 9 * s))
+        c.key(f, "tail_1", rot=(0, 0, 22 * s))
+        c.key(f, "ear_L", rot=(0, 0, 10 * s))
+        c.key(f, "ear_R", rot=(0, 0, 10 * s))
     clips.append(c.bake())
 
     # tumble: comedic roll (body curls), recovery: shake off
-    c = Clip(arm, "tumble", 20)
-    for f, r in ((1, 0), (10, 25), (20, 0)):
+    c = Clip(arm, "tumble", 24)
+    for f, r in ((1, 0), (12, 22), (24, 0)):
         c.key(f, "chest", rot=(-r, 0, r))
         c.key(f, "head", rot=(r, 0, -r))
         for b in IKS:
@@ -824,19 +881,19 @@ def author_clips(arm):
         c.key(f, "eyelid_L", scale=(1, 1, 1))  # eyes squeezed shut while tumbling
         c.key(f, "eyelid_R", scale=(1, 1, 1))
     clips.append(c.bake())
-    c = Clip(arm, "recovery", 20)
-    for f, s in ((1, 0), (4, 1), (7, -1), (10, 1), (13, -0.6), (16, 0.3), (20, 0)):
-        c.key(f, "chest", rot=(0, 0, 18 * s))
-        c.key(f, "head", rot=(0, 0, 28 * s))
-        c.key(f, "ear_L", rot=(0, 0, 30 * s))
-        c.key(f, "ear_R", rot=(0, 0, 30 * s))
+    c = Clip(arm, "recovery", 30)
+    for f, s in ((1, 0), (6, 1), (11, -1), (16, 0.8), (21, -0.5), (26, 0.2), (30, 0)):
+        c.key(f, "chest", rot=(0, 0, 9 * s))
+        c.key(f, "head", rot=(0, 0, 16 * s))
+        c.key(f, "ear_L", rot=(0, 0, 18 * s))
+        c.key(f, "ear_R", rot=(0, 0, 18 * s))
     clips.append(c.bake())
 
     # celebrate (signature): wink, blep, front paw wave, tail wiggle
     c = Clip(arm, "celebrate", 36)
     for f, s in ((1, 0), (6, 1), (12, -1), (18, 1), (24, -1), (30, 1), (36, 0)):
         c.key(f, "tail_1", rot=(0, 0, 30 * s))
-        lift = 0.12 if 1 < f < 36 else 0.0
+        lift = {1: 0.0, 6: 0.09, 36: 0.0}.get(f, 0.12)
         c.key(f, "ik_front_L", loc=ik(left=0.03 * s if lift else 0, fwd=0.04 if lift else 0, up=lift))
         c.key(f, "head", rot=(-6, 0, 8 * s))
     # wink (right eye) through the wave, like the hero art

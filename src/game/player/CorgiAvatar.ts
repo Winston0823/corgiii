@@ -78,6 +78,8 @@ export class CorgiAvatar {
   readonly root = new Group();
   /** Debug: procedural secondary motion on/off. */
   springsEnabled = true;
+  /** Debug: pant/tongue sway on/off. */
+  pantEnabled = true;
   private readonly deckSpace = new Group();
   private readonly boardPivot = new Group();
   private readonly corgi: Object3D;
@@ -161,8 +163,8 @@ export class CorgiAvatar {
   land(quality: string): void {
     if (quality !== 'bail') this.fire('land');
   }
-  trick(): void {
-    if (this.time - this.lastCelebrate > 4) {
+  trick(force = false): void {
+    if (force || this.time - this.lastCelebrate > 4) {
       this.lastCelebrate = this.time;
       this.fire('celebrate');
       this.wink = 1.1;
@@ -235,7 +237,19 @@ export class CorgiAvatar {
       const p = Math.min(1, a.time / d);
       a.setEffectiveWeight(Math.sin(Math.PI * p) ** 0.6 * (air ? 0.3 : 1));
     }
+    // three's PropertyMixer only writes a bone when its animated value changes, so bones with
+    // constant tracks are NOT reset each frame. Restore procedural bones to their last animated
+    // pose first, then cache the mixer result, then layer procedural motion on top; otherwise
+    // the procedural rotations accumulate (the tongue swung 18 cm around the head).
+    for (const [b, q] of this.animQ) b.quaternion.copy(q);
+    for (const [b, sc] of this.animS) b.scale.copy(sc);
     this.mixer.update(dt);
+    for (const b of this.procedural) {
+      if (!this.animQ.has(b)) this.animQ.set(b, new Quaternion());
+      if (!this.animS.has(b)) this.animS.set(b, new Vector3());
+      this.animQ.get(b)!.copy(b.quaternion);
+      this.animS.get(b)!.copy(b.scale);
+    }
     this.secondary(f, dt);
   }
 
@@ -245,26 +259,33 @@ export class CorgiAvatar {
     return this.e.x > 0;
   }
 
-  /** Procedural layer after the mixer: springs, blink/wink, pant. */
+  /** Procedural layer after the mixer: springs, blink/wink, pant. All rotations are
+   * specified about RIDER-space axes (lateral X, up Y, forward Z) and converted per bone, so
+   * they do not depend on how bone rolls came through the glTF export. */
   private secondary(f: AvatarFrame, dt: number): void {
-    // Rider-local acceleration drives ears/tail/scarf.
     this.acc.copy(f.velocity).sub(this.prevVel).multiplyScalar(1 / dt);
     this.prevVel.copy(f.velocity);
     this.acc.applyQuaternion(this.q.copy(f.rider).invert());
-    const ax = Math.max(-30, Math.min(30, this.acc.x)), ay = Math.max(-30, Math.min(30, this.acc.y)), az = Math.max(-30, Math.min(30, this.acc.z));
-    const sp = this.springs;
-    if (!this.springsEnabled) return;
-    const earPitch = sp.earPitch.step(-az * 0.012 - Math.min(f.speed, 12) * 0.02 + ay * 0.008, dt);
-    const earRoll = sp.earRoll.step(ax * 0.015, dt);
-    const tail = sp.tail.step(-ax * 0.03 + Math.sin(this.time * 9) * (f.speed < 1 ? 0.25 : 0.05), dt);
-    const scarf = sp.scarf.step(-Math.min(f.speed, 12) * 0.05 - az * 0.01 + ay * 0.01, dt);
-    this.rot('ear_L', earPitch, 0, earRoll);
-    this.rot('ear_R', earPitch, 0, earRoll);
-    this.rot('tail_2', 0, 0, tail);
-    this.rot('scarf_1', scarf * 0.6, 0, 0);
-    this.rot('scarf_2', scarf, 0, 0);
-    this.rot('scarf_3', scarf * 1.2, 0, 0);
-
+    const clampA = (x: number) => Math.max(-30, Math.min(30, x));
+    const ax = clampA(this.acc.x), ay = clampA(this.acc.y), az = clampA(this.acc.z);
+    this.corgi.updateMatrixWorld(true);
+    if (this.springsEnabled) {
+      const sp = this.springs;
+      const speed = Math.min(f.speed, 12);
+      // Ears: wind and braking push them back (-X rotation = tips backward), lateral g tilts.
+      const earBack = sp.earPitch.step(Math.min(0.5, speed * 0.025 + az * 0.012 - ay * 0.006), dt);
+      const earTilt = sp.earRoll.step(ax * 0.012, dt);
+      for (const e of ['ear_L', 'ear_R']) {
+        this.rotRider(e, this.axX, -earBack);
+        this.rotRider(e, this.axZ, earTilt);
+      }
+      // Tail: wag (happy when slow), sway against lateral acceleration.
+      const wag = sp.tail.step(-ax * 0.02 + Math.sin(this.time * 9) * (f.speed < 1 ? 0.3 : 0.08), dt);
+      this.rotRider('tail_2', this.axY, wag);
+      // Scarf tail: lifted and streaming back with speed (+X rotation lifts a backward ribbon).
+      const lift = sp.scarf.step(Math.min(0.7, speed * 0.06 + ay * 0.01 - az * 0.01), dt);
+      for (const [b, k] of [['scarf_1', 0.4], ['scarf_2', 0.7], ['scarf_3', 1.0]] as const) this.rotRider(b, this.axX, lift * k);
+    }
     // Blink every few seconds (eyes squeezed while tumbling), wink for celebrations.
     if (this.time > this.nextBlink && this.blinkT < 0) this.blinkT = 0;
     let lid = 0;
@@ -273,26 +294,50 @@ export class CorgiAvatar {
       lid = Math.max(0, Math.sin((this.blinkT / 0.16) * Math.PI));
       if (this.blinkT > 0.16) {
         this.blinkT = -1;
-        this.nextBlink = this.time + 2.2 + ((Math.sin(this.time * 12.9898) * 43758.5453) % 1 + 1) % 1 * 3;
+        this.nextBlink = this.time + 2.2 + (((Math.sin(this.time * 12.9898) * 43758.5453) % 1) + 1) % 1 * 3;
       }
     }
     if (f.state === 'Bail') lid = 1;
     this.wink = Math.max(0, this.wink - dt);
     this.lid('eyelid_L', lid);
     this.lid('eyelid_R', Math.max(lid, this.wink > 0 ? Math.min(1, this.wink * 4) : 0));
-
-    // Pant: little jaw/tongue bob when slow (tongue is out by default).
-    const pant = f.speed < 2 ? Math.sin(this.time * 14) * 0.5 + 0.5 : 0;
-    this.rot('jaw', -0.05 * pant, 0, 0);
-    const tongue = this.bones.get('tongue');
-    if (tongue) tongue.scale.multiplyScalar(1 + 0.06 * pant);
+    // Pant when slow: jaw opens a touch (+X opens: forward-pointing jaw swings down) and the
+    // tongue sways side to side about the rider's forward axis. No scaling.
+    const pant = this.pantEnabled && f.speed < 2 && f.state !== 'Bail' ? Math.sin(this.time * 12) * 0.5 + 0.5 : 0;
+    if (!this.pantEnabled) return;
+    this.rotRider('jaw', this.axX, 0.06 * pant);
+    this.rotRider('tongue', this.axZ, Math.sin(this.time * 6) * 0.06 * (0.3 + pant));
   }
 
-  private rot(name: string, x: number, y: number, z: number): void {
+  private readonly animQ = new Map<Bone, Quaternion>();
+  private readonly animS = new Map<Bone, Vector3>();
+  private get procedural(): Bone[] {
+    if (!this._procedural) {
+      this._procedural = ['ear_L', 'ear_R', 'tail_2', 'scarf_1', 'scarf_2', 'scarf_3', 'jaw', 'tongue', 'eyelid_L', 'eyelid_R']
+        .map((n) => this.bones.get(n))
+        .filter((b): b is Bone => !!b);
+    }
+    return this._procedural;
+  }
+  private _procedural: Bone[] | null = null;
+  private readonly axX = new Vector3(1, 0, 0);
+  private readonly axY = new Vector3(0, 1, 0);
+  private readonly axZ = new Vector3(0, 0, 1);
+  private readonly qw = new Quaternion();
+  private readonly qp = new Quaternion();
+  private readonly qr = new Quaternion();
+  private readonly axisW = new Vector3();
+
+  /** Rotate a bone by `angle` about an axis given in rider space, pivoting at the bone. */
+  private rotRider(name: string, axisRider: Vector3, angle: number): void {
     const b = this.bones.get(name);
-    if (!b) return;
-    this.q.setFromEuler(this.e.set(x, y, z));
-    b.quaternion.multiply(this.q);
+    if (!b || !b.parent || angle === 0) return;
+    this.axisW.copy(axisRider).applyQuaternion(this.root.quaternion);
+    b.parent.getWorldQuaternion(this.qp);
+    this.qw.copy(this.qp).multiply(b.quaternion);
+    this.qr.setFromAxisAngle(this.axisW, angle);
+    b.quaternion.copy(this.qp.invert().multiply(this.qr).multiply(this.qw));
+    b.updateMatrixWorld(true);
   }
 
   private lid(name: string, closed: number): void {

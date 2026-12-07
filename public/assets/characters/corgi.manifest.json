@@ -79,18 +79,19 @@
   ]
  },
  "accessories": [
-  "goggle_ring_L",
-  "goggle_lens_L",
-  "goggle_ring_R",
-  "goggle_lens_R",
-  "goggle_bridge",
-  "goggle_strap",
-  "tongue",
-  "eyelid_L",
-  "eyelid_R",
-  "scarf_ring",
-  "scarf_tail",
-  "satchel"
+  "acc_goggle_ring_L",
+  "acc_goggle_lens_L",
+  "acc_goggle_ring_R",
+  "acc_goggle_lens_R",
+  "acc_goggle_bridge",
+  "acc_goggle_strap",
+  "acc_tongue",
+  "acc_eyelid_L",
+  "acc_eyelid_R",
+  "acc_scarf_ring",
+  "acc_scarf_tail",
+  "acc_satchel",
+  "acc_mouth_cavity"
  ],
  "unweighted_vertices": 0
 }
