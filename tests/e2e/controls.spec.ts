@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { useLab } from './useLab';
 
 test('Esc pauses (clock stops), menu works, rebinding ollie to J pops the board', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await useLab(page);
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.getByRole('button', { name: 'Play' }).click();
@@ -45,6 +47,7 @@ test('Esc pauses (clock stops), menu works, rebinding ollie to J pops the board'
 
 test('menus are readable at 1920x1080 too', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
+  await useLab(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.screenshot({ path: 'test-results/landing-settings-1080.png' });

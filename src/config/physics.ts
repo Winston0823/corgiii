@@ -156,6 +156,7 @@ export const surfaceProfiles: Record<string, { roll: number; grip: number; trans
   grass: { roll: 8.0, grip: 1.1 },
   // Park (P6) surfaces.
   deckTile: { roll: 1.0, grip: 1.0 },
+  courseTop: { roll: 1.0, grip: 1.0 },
   stone: { roll: 1.1, grip: 1.0 },
   poolPaint: { roll: 0.9, grip: 0.95, transition: true },
   pinkPaint: { roll: 0.9, grip: 0.95, transition: true },

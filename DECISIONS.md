@@ -111,3 +111,16 @@ Running record of engineering decisions (spec §0). Newest milestone last.
 | D62 | Scarf bones were at guessed positions, not along the fitted ribbon, and the ribbon draped down the flank | Ribbon routed along the top of the back; scarf bones snapped onto the ribbon | Browser invariant above |
 | D63 | Push clip (0.6 s) was longer than the 0.45 s push cadence | Retimed to 14 frames (0.47 s) | — |
 | D64 | Character viewer `#viewer` ("Meet the corgi" on the title screen) | Every avatar state in the in-game shader with deterministic stepping, for review and browser tests | Contact sheets in `docs/screenshots/p5-viewer-*` |
+
+## P6 — skatepark and platforming course
+
+| # | Decision | Why |
+|---|---|---|
+| D65 | **Blossom Gardens** park is the default level (`Settings.level`, park/lab, "on next load"). Built entirely by `assets-source/blender/build_park.py`, reusing the lab's `Builder`, profiles, rails, spawns and export | One source of truth for geometry; the lab stays as the physics fixture |
+| D66 | Render meshes are **joined per surface** at export (17 `VIS_` meshes); collision stays per obstacle in the sidecar | Draw-call budget (spec §12): measured 76 calls including the shadow pass in the busiest view |
+| D67 | **Drop-in** (spec §5.4 "deliberate, not a teleport"): when a slow rider (≤ 4.5 m/s) rolls off near-flat deck and a steep (≥ 50°) *transition* surface (`surfaceProfiles[].transition`) continues below the lip, the board pivots about the coping along a short kinematic arc (energy conserved, support normal rotates with it), then hands back to the dynamic motor with a 0.3 s "wheels on the wall" grace. Popping airs out; box edges still drop | Without it an 80° pool wall launches you into a 2 m fall to the flat. Surface-flagged so terraces and ledges stay real drops |
+| D68 | `Builder.mesh` flips **open** surfaces whose area-weighted normal points down after `recalc_face_normals` | recalc only guarantees consistency; it wound the pool, funbox and the lab's `platform_bank` inside-out, so smooth normals disagreed with Rapier and the motor fell back to faceted normals. Guarded by a test that every sky-visible collision face points up |
+| D69 | **Sky Garden** is a straight south-running line (bank, 2 m gap, rail bridge, kicker gap, drop) with pop marks exported in metadata | A 90° corner after the first gap was unrideable at landing speed (grip-limited radius > 3 m). Marks drive the test bot and the paw hint decals |
+| D70 | `CourseTracker` (sim-tick logic): timer starts at the first checkpoint; checkpoints in order; falling below the course deck or pressing R returns to the last checkpoint with the clock running; medals against par (gold 16 s / silver 21 / bronze 30); best time in `localStorage` (memory fallback) | Deterministic under replay; no rendering in the rule logic |
+| D71 | Course runs switch the camera to the **platforming** profile (spec §6) and back after, without clearing held input | Wider framing for gaps; held W must survive the switch |
+| D72 | Course readability: own `courseTop`/`courseEdge` surfaces (mint deck, lavender trim band), floating-island rocks, checkpoint flags, pink paw hints | Same-colour platforms read as flat ground from rider height ("invisible platforms") |

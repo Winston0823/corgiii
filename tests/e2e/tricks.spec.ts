@@ -1,7 +1,9 @@
 import { test } from '@playwright/test';
+import { useLab } from './useLab';
 
 /** Visual captures of P2 states (software WebGL; for eyeballing, not pixel tests). */
 test('trick views', async ({ page }) => {
+  await useLab(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Play' }).click();
   await page.waitForFunction(() => !!(window as any).__corgi, null, { timeout: 30_000 });

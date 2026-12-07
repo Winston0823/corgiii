@@ -17,7 +17,7 @@ describe('park asset', () => {
     expect(meshes.length).toBeLessThanOrEqual(20);
     const surfaces = meshes.map((n: { extras?: { surface?: string } }) => n.extras?.surface);
     expect(new Set(surfaces).size).toBe(surfaces.length);
-    for (const s of ['deckTile', 'poolPaint', 'foliage', 'banner', 'decal']) expect(surfaces).toContain(s);
+    for (const s of ['deckTile', 'poolPaint', 'foliage', 'banner', 'decal', 'courseTop', 'courseEdge']) expect(surfaces).toContain(s);
   });
 
   it('collision sidecar: known surfaces, spawns, rails, a complete course', () => {

@@ -1,4 +1,5 @@
 import { test } from '@playwright/test';
+import { useLab } from './useLab';
 
 /** Captures lab fixture views for the report (software WebGL; not a perf/visual-fidelity test). */
 const views: Array<{ name: string; pos: [number, number, number]; fwd: [number, number, number]; vel: number; wait: number }> = [
@@ -9,6 +10,7 @@ const views: Array<{ name: string; pos: [number, number, number]; fwd: [number, 
 ];
 
 test('lab views', async ({ page }) => {
+  await useLab(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Play' }).click();
   await page.waitForFunction(() => !!(window as any).__corgi, null, { timeout: 30_000 });

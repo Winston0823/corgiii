@@ -211,6 +211,15 @@ def frustum(b, name, x0, x1, z0, z1, h, slope_deg, surface):
     b.mesh(name, verts, faces, surface)
 
 
+def vis_box(b, name, lo, hi, surface):
+    """Render-only box (trims, details): same faces as Builder.box, no collider."""
+    x0, y0, z0 = lo
+    x1, y1, z1 = hi
+    v = [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]
+    f = [(4, 7, 6, 5), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1)]
+    b.mesh(name, v, f, surface, collide=False)
+
+
 def cyl_y(b, name, x, z, r, y0, y1, surface, sides=10, collide=True):
     verts = [(x + r * math.cos(2 * math.pi * k / sides), y, z + r * math.sin(2 * math.pi * k / sides)) for y in (y0, y1) for k in range(sides)]
     faces = [(k, (k + 1) % sides, sides + (k + 1) % sides, sides + k) for k in range(sides)] + [tuple(sides + k for k in reversed(range(sides)))]
@@ -376,12 +385,18 @@ def main():
     # ---- east: Sky Garden course (optional mode)
     # Straight south-running line at x = 52.5: bank up, gap, rail bridge, kicker gap, drop to finish.
     CX = 52.5
-    b.extrude("course_bank", lab.frame_facing((CX, 0.0, 13.0), (0.0, 0.0, -1.0)), lab.bank_profile(15.0, 1.2, 1.0, 0.02, 8), -2.5, 2.5, "deckTile")
+    b.extrude("course_bank", lab.frame_facing((CX, 0.0, 13.0), (0.0, 0.0, -1.0)), lab.bank_profile(15.0, 1.2, 1.0, 0.02, 8), -2.5, 2.5, "courseTop")
     plats = {"P0": (1.4, 8.6, 1.2), "P1": (-7.5, -0.5, 1.2), "P2": (-22.5, -15.5, 1.0), "P3": (-29.8, -24.3, 1.5), "P4": (-40.0, -32.0, 0.6)}
     for k, (z0, z1, top) in plats.items():
         x0, x1 = CX - 2.5, CX + 2.5
-        b.box(f"plat_{k}", (x0, top - 0.35, z0), (x1, top, z1), "deckTile")
-        rock(b, f"plat_{k}_rock", (CX, top - 0.9, (z0 + z1) / 2), ((x1 - x0) * 0.55, 0.9, (z1 - z0) * 0.55), flat_top=True)
+        b.box(f"plat_{k}", (x0, top - 0.35, z0), (x1, top, z1), "courseTop")
+        # Contrasting trim band just under the top edge (render only) so every drop reads.
+        e, t = 0.03, 0.14
+        for nm, lo, hi in (("n", (x0 - e, top - t, z1), (x1 + e, top + 0.002, z1 + e)), ("s", (x0 - e, top - t, z0 - e), (x1 + e, top + 0.002, z0)),
+                           ("w", (x0 - e, top - t, z0), (x0, top + 0.002, z1)), ("e", (x1, top - t, z0), (x1 + e, top + 0.002, z1))):
+            vis_box(b, f"plat_{k}_trim_{nm}", lo, hi, "courseEdge")
+        # Floating-island rock underneath (render only), big enough to read from the ground.
+        rock(b, f"plat_{k}_rock", (CX, top - 1.1, (z0 + z1) / 2), ((x1 - x0) * 0.62, 1.25, (z1 - z0) * 0.62), flat_top=True)
     bridge = [(CX, 1.5 - 0.03, -7.1), (CX, 1.3 - 0.03, -15.9)]
     lab.tube(b, "rail_course_bridge", bridge, 0.03, "metal")
     rails.append(lab.add_rail_guide("rail_course_bridge", "rail", bridge, 0.03, "metal"))
@@ -395,9 +410,17 @@ def main():
         e.location = lab.to_bl(pos)
         bpy.context.scene.collection.objects.link(e)
         checkpoints.append({"id": cid, "order": i, "position": list(pos), "forward": list(fwd), "radius": 2.6})
+        # Checkpoint flag on the platform edge (render only): post + pennant.
+        fx, fy, fz = CX + 2.3, pos[1], pos[2]
+        cyl_y(b, f"flag_{cid}_post", fx, fz, 0.04, fy, fy + 2.2, "metal", sides=6, collide=False)
+        quad(b, f"flag_{cid}", [(fx, fy + 1.3, fz), (fx - 0.9, fy + 1.3, fz), (fx - 0.9, fy + 2.1, fz), (fx, fy + 2.1, fz)], "banner")
     lines["course"] = [(CX, 0.0, 18.0), (CX, 1.2, 5.0), (CX, 1.2, -3.0), (CX, 1.0, -18.0), (CX, 1.5, -27.0), (CX, 0.6, -36.5)]
     # Where a rider must pop (tests drive the line with these; also handy for hint decals).
     course_marks = {"ollies": [(CX, 1.5, 2.7), (CX, 1.5, -5.6), (CX, 1.6, -21.3), (CX, 1.8, -28.6)], "grinds": [(CX, 1.6, -10.0)]}
+    # Pink paw hints where to pop (render only, on the deck just before each takeoff).
+    for k, (hz, hy) in enumerate([(2.7, 1.2), (-5.6, 1.2), (-19.4, 1.0), (-28.6, 1.5)]):
+        s_ = 0.45
+        quad(b, f"hint_paw{k}", [(CX - s_, hy + 0.006, hz + s_), (CX + s_, hy + 0.006, hz + s_), (CX + s_, hy + 0.006, hz - s_), (CX - s_, hy + 0.006, hz - s_)], "decal")
 
     # ---- garden: hedges, aqueduct, gate arch, trees, beds, benches, banners, decals, vistas
     for (x0, x1, z0, z1) in ((-60, 60, 58.5, 60), (-60, 60, -60, -58.5), (-60, -58.5, -60, 60), (58.5, 60, -60, 60)):

@@ -24,3 +24,20 @@ Regenerate:
 python3 -m venv .venv-blender && .venv-blender/bin/pip install bpy==5.3.0
 .venv-blender/bin/python assets-source/blender/build_lab.py
 ```
+
+## Park (P6)
+
+| File | What | Source |
+|---|---|---|
+| `public/assets/levels/park.glb` | 17 render meshes, one per surface (~29k tris), glTF extras `surface` | `assets-source/blender/build_park.py` |
+| `public/assets/levels/park.collision.json` | 109 colliders (~21k tris), 9 rails, 7 spawns, course `sky_garden` (5 checkpoints, par times, pop marks), skate lines | same |
+| `assets-source/blender/park.blend` | editable scene | same |
+| `public/assets/textures/banner.png`, `paw_decal.png` | pink swallowtail banner, paw decal (original) | `assets-source/textures/gen_park.py` |
+
+Park contents (runtime coords): plaza spawn (0,0,−2) · pool at (0,22) 18×12 m rounded rectangle, 2.2 m deep, 2.4 m transitions to 80°, metal coping · mini bowl (−26,22) · mini ramp (26,22), two 1.8 m quarters with coping · street: funbox with raised ledge, flat bar, manual pad, long ledge, 4-stair with kinked handrails, kicker · terrace 4 m (x −58..−40) with push-up ramp and snake run · Sky Garden course at x = 52.5 · decor: aqueduct, gate arch, blossom trees, beds, benches, banners, cliffs, waterfalls, floating islands.
+
+Regenerate:
+```bash
+python3 assets-source/textures/gen_park.py
+.venv-blender/bin/python assets-source/blender/build_park.py
+```

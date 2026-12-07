@@ -119,3 +119,27 @@ Not yet verified: on a real GPU (frame time with the skinned corgi), paw contact
 | Loop seams | all loop clips ~1e-7 (max quaternion deviation) |
 | `npm run e2e` | **8/8 passed**, incl. avatar invariants in all 17 states × 3 s: tongue drift 3–5 mm (was 180 mm), scarf 34–37 cm behind the head and ≥ 0.33 m above the deck, ears ≥ 0.10 m above the head bone, no NaN |
 | Visual | `docs/screenshots/p5-viewer-states-1/2.png` (front, 3/4, side, face for every state), `p5-viewer-faces.png`, `p5-push-sequence.png` |
+
+# P6 results — Blossom Gardens park and Sky Garden course
+
+Commands: `npx vitest run` → **16 files, 109 tests passed** · `npx tsc --noEmit` clean · `npm run build` ok · `npx playwright test --trace off` → **9 passed** (lab specs now opt into the lab level; new `park.spec.ts`).
+
+## Park physics (headless, real board motor, scripted inputs; `tests/physics/park.test.ts`)
+| Scenario | Result |
+|---|---|
+| 7 spawns settle | all Grounded, speed < 0.02 m/s, at ride height |
+| Push-up ramp plaza → 4 m terrace (bot) | finished in 10.1 s, no bails |
+| Snake run terrace → plaza (bot, carving only) | 12.6 s, max 7.1 m/s, never airborne, worst support-normal step 1.5°/tick |
+| Sky Garden (bot: 4 pops, grind) | 11.3 s line, tracker time 7.72 s from the start checkpoint → **gold**; all 5 checkpoints; 1.2 s on `rail_course_bridge`; never touched the ground |
+| Course fall | steering off P0 respawns at `start`, clock keeps running; R mid-run goes to the checkpoint |
+| Pool (2.2 m, 80°) drop-in + pumping | 1 drop-in, 0 airs, worst normal step 6.3°; peaks −0.37 → −1.20 m with 3 pumps vs −1.24 m coasting after 3 passes |
+| Mini bowl | peaks 0.05 → −0.31 m pumped vs −0.59 m coasting |
+| Mini ramp | peaks 1.67 → 1.33 m pumped vs 0.81 m coasting |
+| Rails | flat bar, kinked handrail, long ledge, funbox ledge: 50-50 captured, no bails; pool coping grindable |
+| Collision winding | 16 469 sky-visible faces checked, all point up |
+
+Honest notes: the big pool loses height even with one pump per pass (rolling resistance over a 7 m flat ≈ one bounded pump); pumping both transitions is needed to hold it. The drop-in arc is a short kinematic pivot, by design (D67).
+
+## Park rendering (software WebGL in the container: look only, not performance)
+Busiest view (Sky Garden): **76 draw calls** including shadow pass, 141k triangles submitted (both passes), 16 programs, 9 textures. Real-GPU frame time still unmeasured (P8).
+Screenshots: `docs/screenshots/p6-*.png`.

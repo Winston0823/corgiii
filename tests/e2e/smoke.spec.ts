@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { useLab } from './useLab';
 
 /**
  * Browser smoke test. Headless Chromium renders WebGL via SwiftShader (software), so this
@@ -9,6 +10,7 @@ test('landing -> play -> lab loads, skating responds to keyboard, no console err
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
+  await useLab(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /corgi/i })).toBeVisible();
   await page.screenshot({ path: 'test-results/landing.png' });
